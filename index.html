@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Ultimate Cup 27</title>
+<meta name="claude:search" content="Сайт для теннисного турнира в формате Mexicano: игроки с рейтингами Эло, автоматическая смена пар каждый раунд, ввод счёта и таблица. Есть симуляция Монте-Карло с вероятностями мест. Похоже на американо/мексикано из падела.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#14171c);--card:light-dark(#fff,#1e232b);--ink:light-dark(#1d2330,#eef0f3);--muted:light-dark(#6b7280,#9aa3ae);--line:light-dark(#e5e1d8,#323944);--acc:light-dark(#0f6b4f,#3fb78d);--acc2:light-dark(#b8322a,#ff7a6e);--field:light-dark(#fff,#141820);--soft:light-dark(#fbfaf7,#232934);--pill:light-dark(#eef5f1,#1d3a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f6b4f;color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{font-size:13px;color:var(--muted)}
+input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+input[type=number]{width:76px}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:light-dark(#fff,#0d1512);cursor:pointer}
+button.sec{background:var(--card);color:var(--acc)}
+button.danger{border-color:var(--acc2);background:var(--card);color:var(--acc2)}
+button:disabled{opacity:.4;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{background:var(--card);color:var(--ink);border-color:var(--line)}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.courts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.court{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--soft)}
+.court h3{margin:0 0 6px;font-size:14px;color:var(--acc)}
+.team{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0}
+.team span{font-size:14px}
+.team input{width:56px;text-align:center}
+.vs{font-size:12px;color:var(--muted);text-align:center}
+.muted{color:var(--muted);font-size:13px}
+.pill{display:inline-block;padding:1px 7px;border-radius:99px;background:var(--pill);color:var(--acc);font-size:12px}
+.warn{color:var(--acc2);font-size:13px}
+.bar{height:8px;background:var(--acc);border-radius:4px}
+.hide{display:none}
+ol.rules{padding-left:20px;margin:0}
+ol.rules li{margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.grid label{display:flex;flex-direction:column;gap:3px}
+.grid input,.grid select{width:100%}
+.sched{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sched span{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}
+.big{font-size:20px;font-weight:700}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:10px}
+.mc{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--soft)}
+.mh{display:flex;align-items:center;gap:8px;margin:0 2px 6px;font-size:13px;color:var(--acc)}
+.mh .dice{margin-left:auto;padding:2px 8px;background:var(--card);border-color:var(--line);font-size:16px}
+.tag{font-size:11px;padding:1px 7px;border-radius:99px;background:light-dark(#fdecea,#3a1f1d);color:var(--acc2)}
+.tm{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;border-left:4px solid transparent}
+.tm+.tm{margin-top:4px}
+.tm.win{background:var(--pill);border-left-color:var(--acc)}
+.tm.win .pn{font-weight:700}
+.tm.lose{opacity:.75}
+.pn{font-size:14px}.sm{font-size:12px}
+.sc{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
+.tm input{width:62px;font-size:18px;text-align:center;font-weight:700}
+.tm.win .sc{color:var(--acc)}
+table.st td,table.st th{padding:5px 6px}
+.up{color:var(--acc);font-size:11px}.dn{color:var(--acc2);font-size:11px}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;text-align:center;font-size:13px}
+.podium div{background:var(--pill);border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;gap:2px}
+.podium span{font-size:22px}
+.rd h2{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+a{color:var(--acc)}
+@media print{header,.tabs,.noprint{display:none}.card{border:none;padding:0}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎄🎄🎄 Christmas Ultimate Cup 27 🎄🎄🎄</h1>
+  <p>Теннисный турнир в формате Mexicano: пары меняются каждый раунд, победители играют с сильными. Эло: ligatennisa.com</p>
+</header>
+<div id="toast" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90vw"></div>
+<main>
+<div class="tabs">
+  <button data-t="players" class="on">Игроки и формат</button>
+  <button data-t="live">Турнир</button>
+  <button data-t="sim">Симуляция</button>
+  <button data-t="rules">Правила</button>
+</div>
+
+<section id="t-players">
+  <div class="card">
+    <h2>Формат и время</h2>
+    <div class="row noprint" style="margin-bottom:10px">
+      <span class="muted">Быстрый выбор:</span>
+      <button class="sec" data-preset="A">A: 30 мин, счёт по геймам</button>
+      <button class="sec" data-preset="B">B: 15 мин, открытый тай-брейк</button>
+    </div>
+    <div class="grid">
+      <label>Формат матча
+        <select id="format">
+          <option value="tgames">На время, счёт по геймам</option>
+          <option value="ttb">На время, открытый тай-брейк (очки)</option>
+        </select>
+      </label>
+      <label>Начало <input type="time" id="start"></label>
+      <label>Конец <input type="time" id="end"></label>
+      <label>Разминка, мин <input type="number" id="warm" min="0" max="60"></label>
+      <label>Награждение, мин <input type="number" id="awards" min="0" max="60"></label>
+      <label>Переход, мин <input type="number" id="trans" min="0" max="15"></label>
+      <label>Длительность матча, мин <input type="number" id="match" min="5" max="90"></label>
+      <label id="paceGL">Темп: минут на гейм <input type="number" id="minPerGame" min="2" max="8" step="0.5"></label>
+      <label id="paceTL">Темп: секунд на розыгрыш <input type="number" id="secPerPoint" min="15" max="90" step="5"></label>
+      <label>Кортов <input type="number" id="courts" min="1" max="10"></label>
+      <label>Раундов <input type="number" id="rounds" min="1" max="20"></label>
+      <label>Рейтинг для расчёта
+        <select id="ratingType"><option value="d">Парный Эло</option><option value="s">Одиночный Эло</option></select>
+      </label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="autoRounds"> Раунды считать по времени</label>
+    </div>
+    <p id="timeSum" style="margin:10px 0 0"></p>
+    <div class="sched" id="sched"></div>
+  </div>
+  <div class="card">
+    <h2>Игроки <span class="pill" id="pcount"></span></h2>
+    <table>
+      <thead><tr><th>#</th><th>Игрок</th><th class="n">Эло одиночный</th><th class="n">Эло парный</th><th></th></tr></thead>
+      <tbody id="ptable"></tbody>
+    </table>
+    <div class="row noprint" style="margin-top:10px">
+      <input id="newName" placeholder="Фамилия Имя" style="flex:1;min-width:160px">
+      <input id="newS" type="number" placeholder="Эло од.">
+      <input id="newD" type="number" placeholder="Эло пар.">
+      <button id="addP">Добавить</button>
+    </div>
+    <p class="warn" id="pwarn"></p>
+    <div class="row noprint"><button class="danger" id="resetAll">Сбросить всё к исходным игрокам</button></div>
+  </div>
+</section>
+
+<section id="t-live" class="hide">
+  <div class="card">
+    <h2>Настоящий турнир <span class="pill" id="roundInfo"></span></h2>
+    <p class="muted" id="liveHint"></p>
+    <div class="row noprint">
+      <button id="startBtn">Начать турнир (раунд 1)</button>
+      <button id="nextBtn">Сформировать следующий раунд</button>
+      <button class="danger" id="resetT">Сбросить турнир</button>
+    </div>
+  </div>
+  <div class="split">
+    <div id="roundsBox"></div>
+    <div class="card side"><h2>Таблица</h2><div id="stand"></div></div>
+  </div>
+</section>
+
+<section id="t-sim" class="hide">
+  <div class="card">
+    <h2>Пошаговая симуляция <span class="pill" id="sInfo"></span></h2>
+    <p class="muted" id="sHint"></p>
+    <div class="row noprint">
+      <button id="sStart">Новая симуляция</button>
+      <button class="sec" id="sFill">🎲 Разыграть пустые матчи по Эло</button>
+      <button id="sNext">Сформировать следующий раунд</button>
+      <button class="sec" id="sAuto">Доиграть всё до конца</button>
+      <button class="danger" id="sReset">Очистить</button>
+    </div>
+  </div>
+  <div class="split">
+    <div id="sRounds"></div>
+    <div class="card side"><h2>Таблица</h2><div id="sStand"></div></div>
+  </div>
+
+  <div class="card">
+    <h2>Сравнение вариантов A и B</h2>
+    <p class="muted">Те же игроки, время и корты, меняется только формат матча. Каждый вариант разыгрывается тысячи раз: видно, сколько матчей сыграет каждый и как часто побеждает сильнейший.</p>
+    <div class="row noprint">
+      <label>Прогонов на вариант <input type="number" id="ncmp" value="3000" min="200" max="20000" step="100"></label>
+      <button id="runCmp">Сравнить A и B</button>
+      <span class="muted" id="cmpTime"></span>
+    </div>
+    <div id="cmpSummary" style="margin-top:12px"></div>
+    <div style="overflow-x:auto"><table id="cmpTable" style="margin-top:10px"></table></div>
+  </div>
+  <div class="card">
+    <h2>Шансы в текущем формате <span class="pill" id="simFmt"></span></h2>
+    <div class="row noprint">
+      <label>Прогонов <input type="number" id="nsim" value="5000" min="100" max="50000" step="100"></label>
+      <button id="runSim">Запустить</button>
+      <span class="muted" id="simTime"></span>
+    </div>
+    <p class="muted">Каждый розыгрыш случаен. Вероятность выиграть гейм подобрана так, чтобы результат матча из 8 геймов совпадал с прогнозом Эло для средних рейтингов пар, из неё выводится вероятность выиграть очко для тай-брейка. Сколько геймов или очков успеют сыграть за матч, зависит от темпа ±15%.</p>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>#</th><th>Игрок</th><th class="n">Эло</th><th class="n">Ср. очки</th><th class="n">Ср. место</th><th class="n">1-е место</th><th class="n">Топ-3</th><th style="width:20%"></th></tr></thead>
+      <tbody id="simTable"></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Пример одного розыгрыша</h2>
+    <div id="simExample" class="muted">Нажмите «Запустить».</div>
+  </div>
+</section>
+
+<section id="t-rules" class="hide">
+  <div class="card">
+    <h2>Правила</h2>
+    <ol class="rules" id="rulesList"></ol>
+  </div>
+</section>
+</main>
+
+<script>
+const DEFAULT_PLAYERS=[
+ {name:"Горбацевич Максим",s:1710,d:1632,id:2220},
+ {name:"Томшин Игорь",s:1418,d:1515,id:2636},
+ {name:"Метто Екатерина",s:1306,d:1363,id:2382},
+ {name:"Кондус Антон",s:1254,d:1248,id:450},
+ {name:"Литвинович Антон",s:1350,d:1253,id:2396},
+ {name:"Ковальчук Артур",s:1506,d:1540,id:1463},
+ {name:"Козловский Филипп",s:1495,d:1481,id:2204},
+ {name:"Семёнова Александра",s:1255,d:1166,id:2120},
+ {name:"Лисок Алексей",s:1500,d:1500,id:1246},
+ {name:"Прищепо Иван",s:1221,d:1210,id:34},
+ {name:"Кузьменков Кирилл",s:1453,d:1456,id:986},
+ {name:"Давидович Владислав",s:1790,d:1699,id:1724},
+ {name:"Якубович Фёдор",s:1742,d:1716,id:302},
+ {name:"Скуратович Константин",s:1519,d:1455,id:2350},
+ {name:"Тютюнник Арсений",s:1625,d:1625,id:1854},
+ {name:"Зументс Евгений",s:1463,d:1410,id:426}
+];
+const PRESETS={
+ A:{format:'tgames',match:30},
+ B:{format:'ttb',match:15}
+};
+const PNAME={A:'A: 30 мин, геймы',B:'B: 15 мин, тай-брейк'};
+const DEF={courts:4,rounds:4,games:8,ratingType:'d',format:'tgames',start:'15:00',end:'17:30',warm:10,awards:10,trans:3,match:30,minPerGame:4,secPerPoint:35,autoRounds:true};
+const NUM=['courts','rounds','games','warm','awards','trans','match','minPerGame','secPerPoint'];
+const KEY='mexicano-xmas-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function msg(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>e.style.display='none',3500)}
+function ask(btn,text,fn){if(btn.dataset.arm){delete btn.dataset.arm;btn.textContent=btn.dataset.old;fn();return}
+ btn.dataset.old=btn.textContent;btn.dataset.arm=1;btn.textContent=text+' — нажмите ещё раз';
+ setTimeout(()=>{if(btn.dataset.arm){delete btn.dataset.arm;btn.textContent=btn.dataset.old}},4000)}
+function fresh(){return{...DEF,addedZ:1,players:DEFAULT_PLAYERS.map((p,i)=>({...p,pid:i+1})),nextPid:DEFAULT_PLAYERS.length+1,tour:null}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.players){
+ v.players.forEach(p=>{if(p.name==='Прицепо Иван'){Object.assign(p,{name:'Прищепо Иван',s:1221,d:1210,id:34});delete p.note}});
+ if(!v.format){Object.assign(v,{format:DEF.format,start:DEF.start,end:DEF.end,warm:DEF.warm,awards:DEF.awards,trans:DEF.trans,match:DEF.match,minPerGame:DEF.minPerGame,secPerPoint:DEF.secPerPoint,autoRounds:true})}
+ if(v.format==='fixed')v.format='tgames';
+ if(!v.addedZ){v.addedZ=1;if(!v.players.some(p=>p.id===426||/зументс/i.test(p.name)))v.players.push({name:'Зументс Евгений',s:1463,d:1410,id:426,pid:v.nextPid++})}
+return {...DEF,...v}}}catch(e){}return fresh()}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const R=p=>S.ratingType==='s'?p.s:p.d;
+const short=n=>{const [f,...r]=n.split(' ');return r.length?f+' '+r.map(x=>x[0]+'.').join(''):n};
+const cfgOf=o=>({...S,...(o||{})});
+const unit=C=>C.format==='ttb'?'очков':'геймов';
+
+/* ---------- time ---------- */
+const toMin=t=>{const [h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
+const hhmm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
+function timeRounds(C){const avail=toMin(C.end)-toMin(C.start)-C.warm-C.awards;return Math.max(1,Math.floor((avail+C.trans)/(C.match+C.trans)))}
+function effRounds(C){return C.autoRounds?timeRounds(C):C.rounds}
+function schedule(C){const n=effRounds(C),out=[];let t=toMin(C.start)+C.warm;
+ for(let i=0;i<n;i++){out.push([t,t+C.match]);t+=C.match+C.trans}return out}
+function expUnits(C){return C.format==='tgames'?C.match/C.minPerGame:C.match*60/C.secPerPoint}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+ ['players','live','sim','rules'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
+ renderAll();
+});
+
+/* ---------- settings ---------- */
+const FIELDS=['format','start','end','warm','awards','trans','match','minPerGame','secPerPoint','courts','rounds','ratingType','autoRounds'];
+const locked=k=>S.tour&&!['ratingType','minPerGame','secPerPoint'].includes(k);
+FIELDS.forEach(k=>$(k).onchange=()=>{
+ if(locked(k)){msg('Турнир уже начат. Сбросьте его, чтобы менять формат.');renderAll();return}
+ const e=$(k);let v=e.type==='checkbox'?e.checked:e.value;
+ if(NUM.includes(k)){v=parseFloat(v);if(!isFinite(v))v=DEF[k];v=Math.max(+e.min,Math.min(+e.max,v));if(k==='games'&&v%2)v++}
+ if(k==='rounds')S.autoRounds=false;
+ S[k]=v;save();renderAll()});
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+ if(S.tour){msg('Турнир уже начат. Сбросьте его, чтобы менять формат.');return}
+ Object.assign(S,PRESETS[b.dataset.preset],{autoRounds:true});save();renderAll()});
+function renderSettings(){
+ FIELDS.forEach(k=>{const e=$(k);if(e.type==='checkbox')e.checked=!!S[k];else e.value=S[k]});
+ const C=cfgOf();if(C.autoRounds)$('rounds').value=effRounds(C);
+ $('paceGL').style.display=C.format==='ttb'?'none':'';
+ $('paceTL').style.display=C.format==='ttb'?'':'none';
+ const sc=schedule(C),n=sc.length,endPlay=sc[n-1][1],slack=toMin(C.end)-C.awards-endPlay;
+ const pl=Math.min(S.players.length,C.courts*4)-(Math.min(S.players.length,C.courts*4)%4);
+ const per=S.players.length?n*pl/S.players.length:0;
+ $('timeSum').innerHTML=`<span class="big">${n} раунд${n%10===1&&n!==11?'':n%10>=2&&n%10<=4&&(n<12||n>14)?'а':'ов'} по ${C.match} мин</span> <span class="muted">· ≈${Math.round(expUnits(C))} ${unit(C)} в матче · каждый сыграет ≈${per.toFixed(1)} матча · игра заканчивается в ${hhmm(endPlay)}${slack>0?`, запас ${slack} мин`:''}${!C.autoRounds&&slack<0?` · <b class="warn">не влезает на ${-slack} мин</b>`:''}</span>`;
+ $('sched').innerHTML=`<span>${hhmm(toMin(C.start))}–${hhmm(toMin(C.start)+C.warm)} разминка</span>`+sc.map((x,i)=>`<span>Р${i+1}: ${hhmm(x[0])}–${hhmm(x[1])}</span>`).join('')+`<span>${hhmm(endPlay)}–${hhmm(toMin(C.end))} награждение</span>`;
+}
+
+/* ---------- players ---------- */
+$('addP').onclick=()=>{
+ const name=$('newName').value.trim();if(!name)return;
+ const s=parseInt($('newS').value)||parseInt($('newD').value)||1300,d=parseInt($('newD').value)||s;
+ S.players.push({name,s,d,pid:S.nextPid++});$('newName').value=$('newS').value=$('newD').value='';
+ save();renderAll()};
+$('newName').onkeydown=e=>{if(e.key==='Enter')$('addP').click()};
+$('resetAll').onclick=e=>ask(e.target,'Сбросить игроков и турнир?',()=>{S=fresh();save();renderAll()});
+function editP(pid,field,val){const p=S.players.find(x=>x.pid===pid);if(!p)return;
+ if(field==='name')p.name=val.trim()||p.name;else{p[field]=parseInt(val)||p[field];delete p.note}save();renderAll()}
+function delP(pid){if(S.tour&&S.tour.rounds.some(r=>r.matches.some(m=>[...m.a,...m.b].includes(pid)))){msg('Игрок уже стоит в турнире. Сначала сбросьте турнир.');return}
+ S.players=S.players.filter(x=>x.pid!==pid);save();renderAll()}
+function renderPlayers(){
+ const ps=[...S.players].sort((a,b)=>R(b)-R(a));
+ $('ptable').innerHTML=ps.map((p,i)=>`<tr><td>${i+1}</td>
+  <td><input value="${esc(p.name)}" style="width:100%;min-width:150px" onchange="editP(${p.pid},'name',this.value)">${p.note?`<div class="warn">${esc(p.note)}</div>`:p.id?`<a class="muted" href="https://www.ligatennisa.com/players/${p.id}" target="_blank" rel="noopener">профиль</a>`:''}</td>
+  <td class="n"><input type="number" value="${p.s}" onchange="editP(${p.pid},'s',this.value)"></td>
+  <td class="n"><input type="number" value="${p.d}" onchange="editP(${p.pid},'d',this.value)"></td>
+  <td class="noprint"><button class="danger" style="padding:3px 9px" onclick="delP(${p.pid})">✕</button></td></tr>`).join('');
+ const n=S.players.length,cap=S.courts*4;
+ $('pcount').textContent=n+' из '+cap;
+ let w='';
+ if(n<4)w='Нужно минимум 4 игрока.';
+ else if(n<cap)w=`Игроков ${n}, кортов ${S.courts}: занято ${Math.floor(n/4)} корт(а)`+(n%4?`, ${n%4} отдыхают каждый раунд по очереди`:'')+'.';
+ else if(n>cap)w=`Игроков больше, чем мест (${cap}): ${n-cap} отдыхают каждый раунд по очереди.`;
+ if(n>=4&&(n%4||n>cap))w+=' Отдыхающий получает среднее число очков, набранных парами в этом раунде.';
+ $('pwarn').textContent=w;
+}
+
+/* ---------- core logic ---------- */
+function partnersOf(rounds){const m=new Set();rounds.forEach(r=>r.matches.forEach(x=>[x.a,x.b].forEach(p=>{m.add(p[0]+'-'+p[1]);m.add(p[1]+'-'+p[0])})));return m}
+function restValue(r){const sc=[];r.matches.forEach(m=>{if(m.sa!=null&&m.sb!=null)sc.push(m.sa,m.sb)});return sc.length?Math.round(2*sc.reduce((a,b)=>a+b,0)/sc.length)/2:0}
+function standings(players,rounds){
+ const st={};players.forEach(p=>st[p.pid]={p,pts:0,diff:0,played:0,rests:0});
+ rounds.forEach(r=>{
+  r.matches.forEach(m=>{if(m.sa==null||m.sb==null)return;
+   m.a.forEach(id=>{if(st[id]){st[id].pts+=m.sa;st[id].diff+=m.sa-m.sb;st[id].played++}});
+   m.b.forEach(id=>{if(st[id]){st[id].pts+=m.sb;st[id].diff+=m.sb-m.sa;st[id].played++}});
+  });
+  if(r.done){const rv=restValue(r);(r.rest||[]).forEach(id=>{if(st[id]){st[id].pts+=rv;st[id].rests++}})}
+ });
+ return Object.values(st).sort((x,y)=>y.pts-x.pts||y.diff-x.diff||R(y.p)-R(x.p));
+}
+// history of partners and opponents
+function pastPairs(rounds){const pa={},op={},k=(x,y)=>x<y?x+'-'+y:y+'-'+x,inc=(o,x,y)=>{o[k(x,y)]=(o[k(x,y)]||0)+1};
+ rounds.forEach(r=>r.matches.forEach(m=>{inc(pa,m.a[0],m.a[1]);inc(pa,m.b[0],m.b[1]);m.a.forEach(x=>m.b.forEach(y=>inc(op,x,y)))}));
+ return{pa:(x,y)=>pa[k(x,y)]||0,op:(x,y)=>op[k(x,y)]||0}}
+// split 4 players into two pairs: never repeat a partner if possible, then fewest repeat opponents; ties at random
+function pairUp(g,H){
+ const opts=[[[g[0],g[3]],[g[1],g[2]]],[[g[0],g[2]],[g[1],g[3]]],[[g[0],g[1]],[g[2],g[3]]]];
+ const cost=o=>100*(H.pa(...o[0])+H.pa(...o[1]))+o[0].reduce((s,x)=>s+o[1].reduce((t,y)=>t+H.op(x,y),0),0);
+ const sc=opts.map(o=>[cost(o)+Math.random()*0.5,o]).sort((x,y)=>x[0]-y[0]);
+ return sc[0][1];
+}
+const ladderOK=(n,courts)=>n%4===0&&n>=4&&n<=courts*4;
+const winLose=m=>m.sa>=m.sb?[m.a,m.b]:[m.b,m.a];
+function buildRound(order,rounds,courts){
+ const n=order.length,H=pastPairs(rounds),matches=[];
+ // ladder: winners move up a court (stay on court 1), losers move down (stay on the last court)
+ if(rounds.length&&ladderOK(n,courts)){
+  const prev=[...rounds[rounds.length-1].matches].sort((x,y)=>x.court-y.court),K=prev.length,W=[],L=[];
+  prev.forEach(m=>{const [w,l]=winLose(m);W.push(w);L.push(l)});
+  for(let c=0;c<K;c++){
+   const g=K===1?[...W[0],...L[0]]:c===0?[...W[0],...W[1]]:c===K-1?[...L[c-1],...L[c]]:[...L[c-1],...W[c+1]];
+   const [a,b]=pairUp(g,H);matches.push({court:c+1,a,b,sa:null,sb:null});
+  }
+  return{matches,rest:[],done:false};
+ }
+ // round 1 (by rating) or uneven numbers (by standings, extras rest in turn)
+ const active=Math.min(courts,Math.floor(n/4))*4,restN=n-active;
+ let rest=[];
+ if(restN>0){const rc={};order.forEach(p=>rc[p.pid]=0);rounds.forEach(r=>(r.rest||[]).forEach(id=>{if(id in rc)rc[id]++}));
+  const idx=order.map((p,i)=>({p,i}));idx.sort((x,y)=>rc[x.p.pid]-rc[y.p.pid]||y.i-x.i);rest=idx.slice(0,restN).map(x=>x.p.pid)}
+ const play=order.filter(p=>!rest.includes(p.pid));
+ for(let c=0;c<play.length/4;c++){const [a,b]=pairUp(play.slice(c*4,c*4+4).map(p=>p.pid),H);matches.push({court:c+1,a,b,sa:null,sb:null})}
+ return{matches,rest,done:false};
+}
+function nextRoundOrder(players,rounds){
+ if(!rounds.length)return [...players].sort((a,b)=>R(b)-R(a));
+ return standings(players,rounds).map(x=>x.p);
+}
+/* Elo -> game probability (calibrated on an 8-game match), game -> point probability (no-ad game) */
+const binom=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
+function matchExp(p,G){let e=0;for(let k=0;k<=G;k++){const pr=binom(G,k)*p**k*(1-p)**(G-k);e+=pr*(k*2>G?1:k*2===G?.5:0)}return e}
+const noAd=q=>{let s=0;for(let k=0;k<=3;k++)s+=binom(3+k,k)*q**4*(1-q)**k;return s};
+const bis=(f,y)=>{let lo=0,hi=1;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(f(m)<y)lo=m;else hi=m}return(lo+hi)/2};
+const cache={};
+function probs(ra,rb){const E=1/(1+10**((rb-ra)/400)),k=E.toFixed(4);
+ if(!cache[k]){const g=bis(p=>matchExp(p,8),E);cache[k]={g,pt:bis(noAd,g)}}return cache[k]}
+function simScore(m,bm,C){
+ const ra=(R(bm[m.a[0]])+R(bm[m.a[1]]))/2,rb=(R(bm[m.b[0]])+R(bm[m.b[1]]))/2,pr=probs(ra,rb);
+
+ const N=Math.max(1,Math.round(expUnits(C)*(0.85+0.3*Math.random()))),p=C.format==='ttb'?pr.pt:pr.g;
+ let a=0;for(let i=0;i<N;i++)if(Math.random()<p)a++;let b=N-a;
+ if(a===b){if(Math.random()<pr.pt)a++;else b++} // decisive point
+ return[a,b];
+}
+
+/* ---------- match cards & tournaments (real + sandbox) ---------- */
+const byIdMap=()=>Object.fromEntries(S.players.map(p=>[p.pid,p]));
+const snapC=()=>{const C=cfgOf();return{format:C.format,match:C.match,minPerGame:C.minPerGame,secPerPoint:C.secPerPoint,courts:C.courts,total:effRounds(C),start:C.start,warm:C.warm,trans:C.trans}};
+const TV={
+ tour:{box:'roundsBox',stand:'stand',info:'roundInfo',start:'startBtn',next:'nextBtn',reset:'resetT',hint:'liveHint'},
+ sand:{box:'sRounds',stand:'sStand',info:'sInfo',start:'sStart',next:'sNext',reset:'sReset',hint:'sHint',fill:'sFill',auto:'sAuto'}
+};
+const TC=key=>{const T=S[key];return T&&T.C?T.C:{...snapC(),total:S.rounds}};
+function eloE(m,bm){const ra=(R(bm[m.a[0]])+R(bm[m.a[1]]))/2,rb=(R(bm[m.b[0]])+R(bm[m.b[1]]))/2;return{ra,rb,E:1/(1+10**((rb-ra)/400))}}
+function matchCard(m,bm,o){
+ const nx=o.next||{},mv=id=>nx[id]?(nx[id]<m.court?`<span class="up">↑ К${nx[id]}</span>`:nx[id]>m.court?`<span class="dn">↓ К${nx[id]}</span>`:`<span class="muted">= К${nx[id]}</span>`):'';
+ const nm=id=>bm[id]?esc(short(bm[id].name))+(nx[id]?' '+mv(id):''):'?',has=m.sa!=null&&m.sb!=null,{ra,rb,E}=eloE(m,bm);
+ const win=has?(m.sa>m.sb?'a':m.sb>m.sa?'b':''):'';
+ const side=(t,s,r,e)=>`<div class="tm${win===t?' win':''}${has&&win&&win!==t?' lose':''}">
+   <div><div class="pn">${nm(m[t][0])} <span class="muted">+</span> ${nm(m[t][1])}</div><div class="muted sm">Эло ${Math.round(r)} · шанс ${Math.round(100*e)}%</div></div>
+   ${o.edit?`<input type="number" min="0" inputmode="numeric" value="${s??''}" onchange="setScore('${o.key}',${o.ri},${o.mi},'${t[0]}',this.value)">`:`<div class="sc">${s??'–'}</div>`}</div>`;
+ const upset=has&&win&&((win==='a')!==(E>=.5))&&Math.abs(E-.5)>.03;
+ return `<div class="mc"><div class="mh"><b>Корт ${m.court}</b>${upset?'<span class="tag">сенсация</span>':has&&!win?'<span class="tag">ничья</span>':''}${o.edit?`<button class="dice" title="Разыграть по Эло" onclick="simMatch('${o.key}',${o.ri},${o.mi})">🎲</button>`:''}</div>
+  ${side('a',m.sa,ra,E)}${side('b',m.sb,rb,1-E)}</div>`;
+}
+function standTable(rounds){
+ const cur=standings(S.players,rounds);
+ const prev=rounds.length>1?standings(S.players,rounds.slice(0,-1)):null,pi={};
+ if(prev)prev.forEach((x,i)=>pi[x.p.pid]=i);
+ return `<table class="st"><thead><tr><th>#</th><th>Игрок</th><th class="n">Очки</th><th class="n">±</th><th class="n">М</th></tr></thead><tbody>`+
+  cur.map((x,i)=>{const d=prev?pi[x.p.pid]-i:0;return `<tr><td>${i+1}${d>0?` <span class="up">▲${d}</span>`:d<0?` <span class="dn">▼${-d}</span>`:''}</td><td>${esc(short(x.p.name))}</td><td class="n"><b>${x.pts}</b></td><td class="n">${x.diff>0?'+':''}${x.diff}</td><td class="n">${x.played}${x.rests?'+'+x.rests+'о':''}</td></tr>`}).join('')+'</tbody></table>';
+}
+const nextCourts=r=>{const o={};if(r)r.matches.forEach(m=>[...m.a,...m.b].forEach(id=>o[id]=m.court));return o};
+function roundsHtml(rounds,C,bm,key,editable){
+ const sc=schedule({...C,end:'23:59',awards:0,autoRounds:false,rounds:C.total});
+ return [...rounds].map((r,ri)=>({r,ri})).reverse().map(({r,ri})=>{
+  const ed=editable&&!r.done;
+  return `<div class="card rd"><h2>Раунд ${ri+1} ${sc[ri]?`<span class="muted">${hhmm(sc[ri][0])}–${hhmm(sc[ri][1])}</span>`:''}${r.done?' <span class="pill">сыгран</span>':''}</h2>
+  <div class="courts">${r.matches.map((m,mi)=>matchCard(m,bm,{edit:editable,key,ri,mi,next:nextCourts(rounds[ri+1])})).join('')}</div>
+  ${r.rest&&r.rest.length?`<p class="muted">Отдыхают: ${r.rest.map(id=>esc(short(bm[id].name))).join(', ')}${r.done?` (+${restValue(r)} очка каждому)`:''}</p>`:''}</div>`}).join('');
+}
+function startT(key,e){
+ if(S.players.length<4){msg('Нужно минимум 4 игрока');return}
+ const go=()=>{const C=snapC();if(key==='tour'){S.rounds=C.total;S.autoRounds=false}
+  S[key]={C,rounds:[buildRound(nextRoundOrder(S.players,[]),[],C.courts)]};save();renderAll()};
+ S[key]&&S[key].rounds.some(r=>r.matches.some(m=>m.sa!=null))?ask(e.target,'Текущие раунды удалятся',go):go();
+}
+function nextT(key){
+ const T=S[key];if(!T)return;const C=TC(key),cur=T.rounds[T.rounds.length-1];
+ if(cur.matches.some(m=>m.sa==null||m.sb==null)){msg('Заполните счёт всех матчей текущего раунда');return false}
+ if(ladderOK(S.players.length,C.courts)&&cur.matches.some(m=>m.sa===m.sb)){msg('Есть ничья: сыграйте решающий мяч и добавьте его победителю');return false}
+ cur.done=true;
+ if(T.rounds.length<C.total)T.rounds.push(buildRound(nextRoundOrder(S.players,T.rounds),T.rounds,C.courts));
+ save();renderAll();return true;
+}
+function simMatch(key,ri,mi){const m=S[key].rounds[ri].matches[mi];[m.sa,m.sb]=simScore(m,byIdMap(),TC(key));save();renderAll()}
+function fillT(key){const T=S[key];if(!T)return;const cur=T.rounds[T.rounds.length-1],bm=byIdMap(),C=TC(key);
+ cur.matches.forEach(m=>{if(m.sa==null||m.sb==null)[m.sa,m.sb]=simScore(m,bm,C)});save();renderAll()}
+function setScore(key,ri,mi,side,val){
+ const r=S[key].rounds[ri],m=r.matches[mi];
+ const v=val===''?null:Math.max(0,parseInt(val)||0);
+ if(side==='a')m.sa=v;else m.sb=v;
+ save();renderAll();
+}
+['tour','sand'].forEach(key=>{const v=TV[key];
+ $(v.start).onclick=e=>startT(key,e);
+ $(v.next).onclick=()=>nextT(key);
+ $(v.reset).onclick=e=>ask(e.target,'Удалить все раунды?',()=>{S[key]=null;if(key==='tour')S.autoRounds=true;save();renderAll()});
+});
+$('sFill').onclick=()=>fillT('sand');
+$('sAuto').onclick=()=>{if(!S.sand)startT('sand',{target:$('sStart')});const T=S.sand,C=TC('sand');
+ for(let g=0;g<50&&T;g++){const cur=T.rounds[T.rounds.length-1],bm=byIdMap();
+  cur.matches.forEach(m=>{if(m.sa==null||m.sb==null)[m.sa,m.sb]=simScore(m,bm,C)});
+  cur.done=true;if(T.rounds.length>=C.total)break;T.rounds.push(buildRound(nextRoundOrder(S.players,T.rounds),T.rounds,C.courts))}
+ save();renderAll()};
+function renderT(key){
+ const v=TV[key],T=S[key],C=TC(key),bm=byIdMap(),rounds=T?T.rounds:[];
+ const finished=T&&rounds.length>=C.total&&rounds[rounds.length-1].done;
+ $(v.info).textContent=!T?(key==='tour'?'не начат':'не начата'):finished?'завершён':`раунд ${rounds.length} из ${C.total}`;
+ $(v.box).innerHTML=T?roundsHtml(rounds,C,bm,key,true):`<div class="card muted">${key==='tour'?'Нажмите «Начать турнир»: первый раунд составится по рейтингу.':'Нажмите «Новая симуляция»: первый раунд составится по рейтингу. Дальше вводите счёт руками или жмите 🎲, а пары следующего раунда подберутся автоматически.'}</div>`;
+ $(v.stand).innerHTML=standTable(rounds);
+ if(finished){const top=standings(S.players,rounds).slice(0,3);$(v.stand).insertAdjacentHTML('afterbegin',`<div class="podium">${top.map((x,i)=>`<div><span>${['🥇','🥈','🥉'][i]}</span>${esc(short(x.p.name))}<b>${x.pts}</b></div>`).join('')}</div>`)}
+ $(v.start).textContent=key==='tour'?(T?'Начать заново':'Начать турнир (раунд 1)'):(T?'Начать заново':'Новая симуляция');
+ $(v.next).disabled=!T||finished;
+ $(v.next).textContent=T&&rounds.length>=C.total?'Завершить':`Сформировать раунд ${rounds.length+1}`;
+ if(v.fill)$(v.fill).disabled=!T||finished;
+ $(v.hint).textContent=`${C.format==='ttb'?'Тай-брейк':'Геймы'}, ${C.total} раундов по ${C.match} мин. Вводите, сколько ${unit(C)} набрала каждая пара, затем «Сформировать раунд»: победители поднимутся на корт выше, проигравшие спустятся, пары составятся без повторов. Счёт сыгранных раундов тоже можно поправить: таблица пересчитается, пары уже созданных раундов останутся.`+(key==='sand'?' Здесь можно экспериментировать: это не влияет на настоящий турнир.':'');
+}
+function renderLive(){renderT('tour');renderT('sand')}
+/* ---------- Monte Carlo ---------- */
+function simulateOnce(players,C){
+ const rounds=[],bm=Object.fromEntries(players.map(p=>[p.pid,p])),n=effRounds(C);
+ for(let r=0;r<n;r++){
+  const rd=buildRound(nextRoundOrder(players,rounds),rounds,C.courts);
+  rd.matches.forEach(m=>{[m.sa,m.sb]=simScore(m,bm,C)});rd.done=true;rounds.push(rd);
+ }
+ return{st:standings(players,rounds),rounds};
+}
+function runMany(C,N){
+ const acc={};S.players.forEach(p=>acc[p.pid]={p,pts:0,place:0,win:0,top3:0});
+ const byR=[...S.players].sort((a,b)=>R(b)-R(a)),top1=byR[0].pid,top4=new Set(byR.slice(0,4).map(p=>p.pid));
+ let ex=null,favWin=0,top4Win=0,units=0,nm=0,upset=0;
+ for(let i=0;i<N;i++){const res=simulateOnce(S.players,C);if(!i)ex=res;
+  res.st.forEach((x,k)=>{const a=acc[x.p.pid];a.pts+=x.pts;a.place+=k+1;if(k===0)a.win++;if(k<3)a.top3++});
+  const w=res.st[0].p.pid;if(w===top1)favWin++;if(top4.has(w))top4Win++;
+  if(i<300)res.rounds.forEach(r=>r.matches.forEach(m=>{units+=m.sa+m.sb;nm++;
+   const bm=byIdMap(),ra=R(bm[m.a[0]])+R(bm[m.a[1]]),rb=R(bm[m.b[0]])+R(bm[m.b[1]]);
+   if(ra!==rb&&((ra>rb&&m.sa<m.sb)||(ra<rb&&m.sa>m.sb)))upset++}));
+ }
+ return{rows:Object.values(acc).sort((x,y)=>y.pts-x.pts),ex,N,favWin:favWin/N,top4Win:top4Win/N,avgUnits:units/nm,upset:upset/nm,rounds:effRounds(C),C};
+}
+const pct=x=>(100*x).toFixed(x<0.1?1:0)+'%';
+$('runSim').onclick=()=>{
+ if(S.players.length<4){msg('Нужно минимум 4 игрока');return}
+ const N=Math.max(100,Math.min(50000,parseInt($('nsim').value)||5000)),t0=performance.now(),C=cfgOf();
+ const res=runMany(C,N),maxW=Math.max(...res.rows.map(r=>r.win))||1;
+ $('simTable').innerHTML=res.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.p.name)}</td><td class="n">${R(r.p)}</td><td class="n">${(r.pts/N).toFixed(1)}</td><td class="n">${(r.place/N).toFixed(1)}</td><td class="n">${pct(r.win/N)}</td><td class="n">${pct(r.top3/N)}</td><td><div class="bar" style="width:${100*r.win/maxW}%"></div></td></tr>`).join('');
+ $('simTime').textContent=`${N} прогонов за ${((performance.now()-t0)/1000).toFixed(1)} с`;
+ const nm=id=>esc(short(S.players.find(p=>p.pid===id).name));
+ const bm=byIdMap(),top=res.ex.st.slice(0,3);
+ $('simExample').innerHTML=`<div class="podium">${top.map((x,i)=>`<div><span>${['🥇','🥈','🥉'][i]}</span>${esc(short(x.p.name))}<b>${x.pts}</b></div>`).join('')}</div>`+
+  res.ex.rounds.map((r,ri)=>`<h3 style="margin:14px 0 6px;font-size:15px">Раунд ${ri+1}</h3><div class="courts">${r.matches.map(m=>matchCard(m,bm,{edit:false,next:nextCourts(res.ex.rounds[ri+1])})).join('')}</div>${r.rest.length?`<p class="muted">Отдыхают: ${r.rest.map(id=>esc(short(bm[id].name))).join(', ')}</p>`:''}`).join('');
+ $('simExample').classList.remove('muted');
+ $('simFmt').textContent=PNAME[C.format==='ttb'?'B':'A'].split(':')[0]+': '+C.match+' мин';
+};
+$('runCmp').onclick=()=>{
+ if(S.players.length<4){msg('Нужно минимум 4 игрока');return}
+ const N=Math.max(200,Math.min(20000,parseInt($('ncmp').value)||3000)),t0=performance.now();
+ const keys=['A','B'],res=keys.map(k=>runMany(cfgOf({...PRESETS[k],autoRounds:true}),N));
+ const fav=[...S.players].sort((a,b)=>R(b)-R(a))[0];
+ $('cmpSummary').innerHTML=`<div style="overflow-x:auto"><table><thead><tr><th></th>${keys.map(k=>`<th class="n">${PNAME[k]}</th>`).join('')}</tr></thead><tbody>
+  <tr><td>Раундов в ${S.start}–${S.end}</td>${res.map(r=>`<td class="n"><b>${r.rounds}</b> × ${r.C.match} мин</td>`).join('')}</tr>
+  <tr><td>Матчей на игрока</td>${res.map(r=>`<td class="n">${(r.rounds*Math.min(S.courts*4,S.players.length-S.players.length%4)/S.players.length).toFixed(1)}</td>`).join('')}</tr>
+  <tr><td>Геймов / очков в матче</td>${res.map(r=>`<td class="n">${r.avgUnits.toFixed(1)} ${unit(r.C)}</td>`).join('')}</tr>
+  <tr><td>Пара с меньшим рейтингом выигрывает матч</td>${res.map(r=>`<td class="n">${pct(r.upset)}</td>`).join('')}</tr>
+  <tr><td>Побеждает №1 по рейтингу (${esc(short(fav.name))})</td>${res.map(r=>`<td class="n">${pct(r.favWin)}</td>`).join('')}</tr>
+  <tr><td>Побеждает кто-то из топ-4 по рейтингу</td>${res.map(r=>`<td class="n">${pct(r.top4Win)}</td>`).join('')}</tr>
+  </tbody></table></div>`;
+ const rowsBy=res.map(r=>Object.fromEntries(r.rows.map(x=>[x.p.pid,x])));
+ const ps=[...S.players].sort((a,b)=>R(b)-R(a));
+ $('cmpTable').innerHTML=`<thead><tr><th>Игрок</th><th class="n">Эло</th>${keys.map(k=>`<th class="n">${k}: ср. место</th><th class="n">${k}: 1-е</th>`).join('')}</tr></thead><tbody>`+
+  ps.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${R(p)}</td>${rowsBy.map(rb=>`<td class="n">${(rb[p.pid].place/N).toFixed(1)}</td><td class="n">${pct(rb[p.pid].win/N)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+ $('cmpTime').textContent=`${3*N} прогонов за ${((performance.now()-t0)/1000).toFixed(1)} с`;
+};
+
+/* ---------- rules ---------- */
+function renderRules(){
+ const C=cfgOf(),n=effRounds(C),G=C.games;
+ const matchRule={
+  tgames:`Матч идёт ${C.match} минут на время. Счёт по геймам открытый: сколько геймов пара выиграла, столько очков и получает (например 5:3 или 4:4). Без «больше-меньше»: при 40:40 решающее очко, принимающая пара выбирает сторону. По сигналу доигрывается текущий гейм.`,
+  ttb:`Матч идёт ${C.match} минут на время, один открытый тай-брейк: счёт ведётся по очкам без остановки (например 14:11), подача меняется как в тай-брейке, через каждые два очка. По сигналу доигрывается текущий розыгрыш.`
+ }[C.format];
+ $('rulesList').innerHTML=[
+  `Формат Mexicano: ${S.players.length} игроков на ${C.courts} кортах, ${n} раундов с ${C.start} до ${C.end}. В каждом раунде новая пара.`,
+  matchRule,
+  `Очки: каждый игрок получает столько очков, сколько ${unit(C)} выиграла его пара. При равенстве смотрим разницу ${unit(C)}, затем рейтинг Эло.`,
+  `Раунд 1: игроки делятся по рейтингу на четвёрки: корт 1 — четыре сильнейших, последний корт — четыре самых слабых. Внутри корта пары составляются жребием.`,
+  `После каждого раунда победители поднимаются на корт выше, проигравшие спускаются на корт ниже. Победители корта 1 остаются на корте 1, проигравшие последнего корта остаются на нём.`,
+  `На новом корте четверо делятся на пары так, чтобы партнёры не повторялись (победившая пара всегда разбивается), а соперники по возможности тоже были новыми. Если вариантов несколько, решает жребий.`,
+  `Ничьей нет: если по сигналу счёт равный, играется один решающий мяч, он добавляется к счёту победителя.`,
+  `Если игроков не кратно четырём, лестница не работает: четвёрки составляются по таблице, лишние отдыхают по очереди и получают среднее число очков пар в этом раунде.`
+ ].map(x=>`<li>${x}</li>`).join('');
+}
+
+function renderAll(){renderSettings();renderPlayers();renderLive();renderRules()}
+renderAll();
+</script>
+</body>
+</html>
