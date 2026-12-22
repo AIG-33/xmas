@@ -154,7 +154,8 @@ ol.rules li::marker{color:var(--ball);font-weight:800}
 @keyframes nshine{to{background-position:-300% 0}}
 @keyframes nglow{50%{filter:drop-shadow(0 0 12px rgba(255,140,90,.85)) drop-shadow(0 0 3px rgba(255,255,255,.6))}}
 @keyframes spark{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(90deg)}}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.pgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .pc{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(170deg,rgba(255,255,255,.09),rgba(255,255,255,.02));animation:rise .5s calc(var(--i)*.04s) both;transition:transform .25s,box-shadow .25s}
 .pc:hover{transform:translateY(-4px);box-shadow:0 14px 40px rgba(0,0,0,.4),0 0 0 1px rgba(223,255,63,.4)}
 .ph{position:relative;aspect-ratio:4/5;background:radial-gradient(circle at 50% 35%,#16603f,#06261a)}
