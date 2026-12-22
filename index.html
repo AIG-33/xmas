@@ -201,49 +201,14 @@ a{color:var(--ball)}
 <div id="toast"></div>
 <main>
 <div class="tabs">
-  <button data-t="live" class="on">🏆 Турнир</button>
+  <button data-t="players" class="on">👥 Игроки</button>
+  <button data-t="live">🏆 Турнир</button>
   <button data-t="sim">🎲 Симуляция</button>
   <button data-t="rules">📜 Правила</button>
 </div>
 
-<!-- ================= TOURNAMENT ================= -->
-<section id="t-live">
-  <div class="card banner hide" id="viewBanner"></div>
-
-  <div class="card" id="adminCard">
-    <div id="loginBox">
-      <h2>Вход для администратора</h2>
-      <p class="muted" style="margin:0 0 10px">Таблицу видят все. Формировать пары и вводить счёт может только администратор турнира.</p>
-      <form class="lock" id="loginForm" autocomplete="on">
-        <label>Пароль <input id="lgPass" type="password" autocomplete="current-password"></label>
-        <button type="submit">Войти</button>
-      </form>
-    </div>
-    <div id="adminBox" class="hide">
-      <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">Турнир <span class="pill" id="roundInfo"></span> <span class="pill">администратор</span></h2>
-        <button class="sec" id="logoutBtn" type="button">Выйти</button>
-      </div>
-      <p class="muted" id="liveHint"></p>
-      <div class="row noprint">
-        <button id="startBtn" type="button">Начать турнир (раунд 1)</button>
-        <button id="nextBtn" type="button">Сформировать следующий раунд</button>
-        <button class="sec" id="shareBtn" type="button">🔗 Ссылка на таблицу</button>
-        <button class="danger" id="resetT" type="button">Сбросить турнир</button>
-        <button class="danger" id="resetAll" type="button">Сбросить всё к исходному</button>
-      </div>
-      <div id="shareBox" class="hide" style="margin-top:10px">
-        <p class="muted" style="margin:0 0 6px">Отправьте эту ссылку игрокам: по ней откроется текущая таблица и все сыгранные раунды.</p>
-        <input id="shareUrl" readonly style="width:100%">
-      </div>
-    </div>
-  </div>
-
-  <div class="split">
-    <div id="roundsBox"></div>
-    <div class="card side"><h2>Таблица <span class="pill" id="roundInfoPub"></span></h2><div id="stand"></div></div>
-  </div>
-
+<!-- ================= PLAYERS ================= -->
+<section id="t-players">
   <div class="card">
     <h2>Участники <span class="pill" id="pcount"></span></h2>
     <div style="overflow-x:auto"><table>
@@ -274,6 +239,46 @@ a{color:var(--ball)}
       <iframe class="map" title="Карта: теннисный клуб Матчпоинт" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=27.5869306%2C53.9549353%2C27.5989306%2C53.9621353&layer=mapnik&marker=53.9585353%2C27.5929306"></iframe>
     </div>
   </div>
+</section>
+
+<!-- ================= TOURNAMENT ================= -->
+<section id="t-live" class="hide">
+  <div class="card banner hide" id="viewBanner"></div>
+
+  <div class="card" id="adminCard">
+    <div id="loginBox">
+      <h2>Вход для администратора</h2>
+      <p class="muted" style="margin:0 0 10px">Введите пароль, чтобы формировать пары и вводить счёт.</p>
+      <form class="lock" id="loginForm" autocomplete="on">
+        <label>Пароль <input id="lgPass" type="password" autocomplete="current-password"></label>
+        <button type="submit">Войти</button>
+      </form>
+    </div>
+    <div id="adminBox" class="hide">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Турнир <span class="pill" id="roundInfo"></span> <span class="pill">администратор</span></h2>
+        <button class="sec" id="logoutBtn" type="button">Выйти</button>
+      </div>
+      <p class="muted" id="liveHint"></p>
+      <div class="row noprint">
+        <button id="startBtn" type="button">Начать турнир (раунд 1)</button>
+        <button id="nextBtn" type="button">Сформировать следующий раунд</button>
+        <button class="sec" id="shareBtn" type="button">🔗 Ссылка на таблицу</button>
+        <button class="danger" id="resetT" type="button">Сбросить турнир</button>
+        <button class="danger" id="resetAll" type="button">Сбросить всё к исходному</button>
+      </div>
+      <div id="shareBox" class="hide" style="margin-top:10px">
+        <p class="muted" style="margin:0 0 6px">Отправьте эту ссылку игрокам: по ней откроется текущая таблица и все сыгранные раунды.</p>
+        <input id="shareUrl" readonly style="width:100%">
+      </div>
+    </div>
+  </div>
+
+  <div class="split">
+    <div id="roundsBox"></div>
+    <div class="card side"><h2>Таблица <span class="pill" id="roundInfoPub"></span></h2><div id="stand"></div></div>
+  </div>
+
   <div class="card hide" id="offCard">
     <h2>Формат турнира <span class="pill">только администратор</span></h2>
     <p class="muted" style="margin:0 0 10px">Утверждённые условия. Менять только при необходимости: от них зависят расписание и правила.</p>
@@ -533,14 +538,14 @@ const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%10
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
- ['live','sim','rules','tickets'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
+ ['players','live','sim','rules','tickets'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
  renderAll();
 });
 
 /* ---------- admin login ---------- */
 $('loginForm').onsubmit=e=>{e.preventDefault();
  if(pwHash(ADMIN.login,$('lgPass').value)===ADMIN.hash){
-  ADM=true;try{sessionStorage.setItem('xmas27-admin',ADMIN.hash)}catch(e){}$('lgPass').value='';msg('Вы вошли как администратор');renderAll()}
+  ADM=true;try{sessionStorage.setItem('xmas27-admin',ADMIN.hash)}catch(e){}$('lgPass').value='';msg('Вы вошли как администратор');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}renderAll()}
  else msg('Неверный пароль')};
 $('logoutBtn').onclick=()=>{ADM=false;try{sessionStorage.removeItem('xmas27-admin')}catch(e){}renderAll()};
 
@@ -763,8 +768,9 @@ function renderT(key){
 }
 function renderAdmin(){
  const A=isAdmin();
- $('loginBox').classList.toggle('hide',A||!!VIEW);$('adminBox').classList.toggle('hide',!A);
- $('adminCard').classList.toggle('hide',!!VIEW);
+ const wantLogin=location.hash==='#admin';
+ $('loginBox').classList.toggle('hide',A||!!VIEW||!wantLogin);$('adminBox').classList.toggle('hide',!A);
+ $('adminCard').classList.toggle('hide',!!VIEW||(!A&&!wantLogin));
  $('viewBanner').classList.toggle('hide',!VIEW);
  if(VIEW)$('viewBanner').innerHTML=`<b>Снимок таблицы${VIEW.at?' на '+esc(VIEW.at):''}.</b> <span class="muted">Чтобы увидеть свежие результаты, попросите у администратора новую ссылку.</span> <a href="${location.pathname}">Открыть сайт</a>`;
 }
@@ -779,11 +785,13 @@ $('resetAll').onclick=e=>{if(!isAdmin())return;ask(e.target,'Игроки, фо�
 
 /* ---------- joke ticket shop ---------- */
 $('buyBtn').onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
- ['live','sim','rules'].forEach(t=>$('t-'+t).classList.add('hide'));const t=$('t-tickets');t.classList.remove('hide');
+ ['players','live','sim','rules'].forEach(t=>$('t-'+t).classList.add('hide'));const t=$('t-tickets');t.classList.remove('hide');
  t.querySelectorAll('.tk').forEach(e=>{e.classList.remove('go');void e.offsetWidth;e.classList.add('go')});
  t.scrollIntoView({behavior:'smooth',block:'start'})};
 const WAIT=['Вы 1 437-й в очереди. Перед вами Дед Мороз и три снеговика.','Лист ожидания тоже sold out 🎾','Принято! Позвоним, когда освободится место у сетки (никогда).','Спекулянты предлагают Ground Pass за 3 банки мячей. Не ведитесь.'];
 let wi=0;$('waitBtn').onclick=()=>{msg(WAIT[wi++%WAIT.length]);fireworks(false)};
+const openTab=t=>{const b=document.querySelector(`.tabs button[data-t=${t}]`);if(b)b.click()};
+addEventListener('hashchange',()=>{if(VIEW)return;if(location.hash==='#admin')openTab('live');else renderAll()});
 function renderLive(){renderAdmin();renderT('tour');renderT('sand')}
 /* ---------- Monte Carlo ---------- */
 function simulateOnce(players,C){
@@ -883,6 +891,7 @@ function renderRules(){
 
 function renderAll(){renderSettings();renderOfficial();renderPlayers();renderLive();renderRules()}
 renderAll();
+if(location.hash==='#admin'||VIEW||isAdmin())openTab('live');
 </script>
 </body>
 </html>
