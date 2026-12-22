@@ -119,6 +119,27 @@ ol.rules li::marker{color:var(--ball);font-weight:800}
 .map{width:100%;height:260px;border:1px solid var(--line);border-radius:14px;filter:saturate(.85)}
 .btnlink{display:inline-flex;align-items:center;min-height:42px;padding:9px 16px;border-radius:12px;font-weight:700;text-decoration:none;background:linear-gradient(180deg,#efff8a,#c6e620);color:#10301f}
 .btnlink.sec{background:rgba(255,255,255,.06);color:var(--ball);border:1px solid rgba(223,255,63,.5)}
+.buy{position:fixed;right:16px;bottom:16px;z-index:40;border-radius:99px;padding:12px 20px;font-size:16px;animation:pulse 2.4s ease-in-out infinite;box-shadow:0 8px 30px rgba(223,255,63,.45)}
+@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 10px 40px rgba(223,255,63,.7)}}
+@media(max-width:600px){.buy{right:10px;bottom:10px;padding:10px 16px;font-size:15px}}
+.tk-head{border-color:rgba(223,255,63,.45)}
+.tks{display:grid;gap:12px;margin-bottom:14px}
+.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:18px 20px;border-radius:16px;overflow:hidden;
+ background:linear-gradient(100deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid var(--line);
+ -webkit-mask:radial-gradient(circle 12px at calc(100% - 190px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 12px at calc(100% - 190px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.tk::after{content:"";position:absolute;top:14px;bottom:14px;right:190px;border-left:2px dashed rgba(255,255,255,.2)}
+.tk-l{display:flex;gap:14px;align-items:center}
+.tk-ico{font-size:30px;width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:rgba(223,255,63,.12);flex:none}
+.tk-n{font:500 17px Unbounded,Manrope,sans-serif;margin-bottom:3px}
+.tk-r{width:170px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.tk-p{font:900 28px Orbitron,Unbounded,sans-serif;color:var(--ball);text-decoration:line-through;text-decoration-color:rgba(255,75,92,.85);text-decoration-thickness:3px}
+.tk-b{background:rgba(255,75,92,.12);border-color:rgba(255,75,92,.6);color:#ff8f9a;box-shadow:none;opacity:1!important}
+.stamp{position:absolute;left:60%;top:50%;padding:6px 18px;border:4px solid #ff4b5c;border-radius:10px;color:#ff4b5c;font:900 clamp(22px,4vw,34px) Orbitron,Unbounded,sans-serif;letter-spacing:.06em;
+ transform:translate(-50%,-50%) rotate(-12deg);opacity:.85;pointer-events:none;text-shadow:0 0 14px rgba(255,75,92,.4);mix-blend-mode:screen}
+.tk.go .stamp{animation:stamp .5s calc(.25s + var(--i)*.18s) cubic-bezier(.3,1.6,.5,1) both}
+.tk.go{animation:rise .5s calc(var(--i)*.08s) both}
+@keyframes stamp{from{transform:translate(-50%,-50%) rotate(-12deg) scale(2.6);opacity:0}to{transform:translate(-50%,-50%) rotate(-12deg) scale(1);opacity:.85}}
+@media(max-width:640px){.tk{grid-template-columns:minmax(0,1fr);-webkit-mask:none}.tk::after{display:none}.tk-r{width:auto;flex-direction:row;justify-content:space-between}}
 /* ---------- match cards ---------- */
 .mc{position:relative;border:1px solid var(--line);border-radius:16px;padding:10px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));overflow:hidden}
 .mc::before{content:"";position:absolute;inset:8px;border:1px solid rgba(255,255,255,.07);border-radius:10px;pointer-events:none}
@@ -357,7 +378,22 @@ a{color:var(--ball)}
 <section id="t-rules" class="hide">
   <div id="rulesBox"></div>
 </section>
+
+<!-- ================= TICKETS (joke) ================= -->
+<section id="t-tickets" class="hide">
+  <div class="card tk-head">
+    <h2>🎟 Билеты на Christmas Ultimate Cup 27</h2>
+    <p style="margin:0">Пять категорий, цены по образцу турнира Большого шлема в Мельбурне. Спрос превзошёл все ожидания.</p>
+  </div>
+  <div class="tks"><div class="tk" style="--i:0"><div class="tk-l"><div class="tk-ico">🎟</div><div><div class="tk-n">Ground Pass «Матчпоинт»</div><div class="muted">Вход на территорию клуба, все 4 корта со стоячих мест у сетки-ограждения, горячий чай у раздевалки</div></div></div><div class="tk-r"><div class="tk-p">A$49</div><div class="muted sm">как Ground Pass на AO 2027</div><button type="button" class="tk-b" disabled>Sold Out</button></div><div class="stamp">SOLD OUT</div></div><div class="tk" style="--i:1"><div class="tk-l"><div class="tk-ico">🎾</div><div><div class="tk-n">Корт 4 — Day Session</div><div class="muted">Нижний корт лестницы: самые жаркие драки за выживание и подъём наверх</div></div></div><div class="tk-r"><div class="tk-p">A$69</div><div class="muted sm">как Margaret Court Arena</div><button type="button" class="tk-b" disabled>Sold Out</button></div><div class="stamp">SOLD OUT</div></div><div class="tk" style="--i:2"><div class="tk-l"><div class="tk-ico">⭐</div><div><div class="tk-n">Корт 1 — Day Session</div><div class="muted">Центральный корт: лидеры рейтинга, драма «победители остаются»</div></div></div><div class="tk-r"><div class="tk-p">A$99</div><div class="muted sm">как Rod Laver Arena, день</div><button type="button" class="tk-b" disabled>Sold Out</button></div><div class="stamp">SOLD OUT</div></div><div class="tk" style="--i:3"><div class="tk-l"><div class="tk-ico">🌙</div><div><div class="tk-n">Корт 1 — Night Session</div><div class="muted">Вечерние раунды под гирляндой, тай-брейки до последнего мяча</div></div></div><div class="tk-r"><div class="tk-p">A$125</div><div class="muted sm">как Rod Laver Arena, вечер</div><button type="button" class="tk-b" disabled>Sold Out</button></div><div class="stamp">SOLD OUT</div></div><div class="tk" style="--i:4"><div class="tk-l"><div class="tk-ico">🏆</div><div><div class="tk-n">Ultimate Courtside · Раунд 8</div><div class="muted">Место у сетки на решающем раунде, вид на пьедестал и салют из мячей</div></div></div><div class="tk-r"><div class="tk-p">A$368</div><div class="muted sm">как четвертьфинал Rod Laver Arena</div><button type="button" class="tk-b" disabled>Sold Out</button></div><div class="stamp">SOLD OUT</div></div></div>
+  <div class="card" style="text-align:center">
+    <p class="big" style="margin:0 0 6px">Все билеты раскуплены 🎅</p>
+    <p class="muted" style="margin:0 0 12px">Говорят, последний Ground Pass ушёл Деду Морозу. Шуточная страница: на самом деле вход для друзей свободный.</p>
+    <button type="button" id="waitBtn">Встать в лист ожидания</button>
+  </div>
+</section>
 </main>
+<button type="button" id="buyBtn" class="buy noprint">🎟 Buy Tickets</button>
 <script>
 /* ---------- festive effects: snow + falling tennis balls, intro, fireworks ---------- */
 const FX={reduce:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),snowOn:true};
@@ -497,7 +533,7 @@ const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%10
 /* ---------- tabs ---------- */
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
- ['live','sim','rules'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
+ ['live','sim','rules','tickets'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
  renderAll();
 });
 
@@ -740,6 +776,14 @@ $('shareBtn').onclick=()=>{
  try{navigator.clipboard.writeText(url).then(()=>msg('Ссылка скопирована'),()=>{})}catch(e){}
 };
 $('resetAll').onclick=e=>{if(!isAdmin())return;ask(e.target,'Игроки, формат и турнир вернутся к исходным',()=>{O=freshO();save();renderAll()})};
+
+/* ---------- joke ticket shop ---------- */
+$('buyBtn').onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
+ ['live','sim','rules'].forEach(t=>$('t-'+t).classList.add('hide'));const t=$('t-tickets');t.classList.remove('hide');
+ t.querySelectorAll('.tk').forEach(e=>{e.classList.remove('go');void e.offsetWidth;e.classList.add('go')});
+ t.scrollIntoView({behavior:'smooth',block:'start'})};
+const WAIT=['Вы 1 437-й в очереди. Перед вами Дед Мороз и три снеговика.','Лист ожидания тоже sold out 🎾','Принято! Позвоним, когда освободится место у сетки (никогда).','Спекулянты предлагают Ground Pass за 3 банки мячей. Не ведитесь.'];
+let wi=0;$('waitBtn').onclick=()=>{msg(WAIT[wi++%WAIT.length]);fireworks(false)};
 function renderLive(){renderAdmin();renderT('tour');renderT('sand')}
 /* ---------- Monte Carlo ---------- */
 function simulateOnce(players,C){
