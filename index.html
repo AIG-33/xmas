@@ -245,6 +245,15 @@ tr.me td{background:rgba(223,255,63,.14)}
  .tabs button{min-height:56px}
  .tabs button:active{transform:scale(.94)}
 }
+/* ---------- manual control ---------- */
+.rtools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}.rtools button,.mix{min-height:38px;padding:5px 12px;font-size:13px}.mix{margin-left:auto}
+.mvs{display:block}.mvb{min-height:34px;margin-top:5px;padding:3px 11px;font-size:12.5px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);box-shadow:none}
+.mvb.u{border-color:rgba(223,255,63,.6);color:var(--ball)}.mvb.d{border-color:rgba(255,75,92,.5);color:#ff9aa4}
+.edp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0;position:relative;z-index:1}
+.chip{display:flex;align-items:center;gap:7px;flex:1 1 130px;min-height:46px;padding:5px 10px 5px 6px;font-size:14px;text-align:left;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);box-shadow:none}
+.chip.sel{background:linear-gradient(180deg,#efff8a,#c6e620);color:#10301f;border-color:#efff8a}
+.note{border:1px solid rgba(255,179,71,.6);background:rgba(255,154,31,.13);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}.note .row{margin-top:8px}
+.more summary{cursor:pointer;padding:10px 0 2px;color:var(--muted)}.sq{width:44px;padding:0;font-size:20px}.outb{min-height:36px;padding:4px 10px;font-size:13px}
 /* ---------- match cards ---------- */
 .mc{position:relative;border:1px solid var(--line);border-radius:16px;padding:10px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));overflow:hidden}
 .mc::before{content:"";position:absolute;inset:8px;border:1px solid rgba(255,255,255,.07);border-radius:10px;pointer-events:none}
@@ -369,12 +378,19 @@ a{color:var(--ball)}
       <div class="row noprint">
         <button id="startBtn" type="button">Начать турнир (раунд 1)</button>
         <button id="nextBtn" type="button">Сформировать следующий раунд</button>
+        <button class="sec" id="undoBtn" type="button">↶ Отменить</button>
         <button class="sec" id="shareBtn" type="button">🔗 Ссылка на таблицу</button>
-        <button class="danger" id="resetT" type="button">Сбросить турнир</button>
-        <button class="danger" id="resetAll" type="button">Сбросить всё к исходному</button>
       </div>
+      <details class="more noprint"><summary>Ещё: число раундов, завершить раньше, сброс</summary>
+        <div class="row" id="totalRow" style="margin:10px 0">
+          <span>Всего раундов</span><button class="sec sq" id="totMinus" type="button" aria-label="Меньше раундов">−</button><b id="totVal" class="big"></b><button class="sec sq" id="totPlus" type="button" aria-label="Больше раундов">+</button>
+          <button class="sec" id="endNow" type="button">🏁 Завершить досрочно</button>
+        </div>
+        <div class="row"><button class="danger" id="resetT" type="button">Сбросить турнир</button>
+        <button class="danger" id="resetAll" type="button">Сбросить всё к исходному</button></div>
+      </details>
       <div id="shareBox" class="hide" style="margin-top:10px">
-        <p class="muted" style="margin:0 0 6px">Отправьте эту ссылку игрокам: по ней откроется текущая таблица и все сыгранные раунды.</p>
+        <p class="muted" style="margin:0 0 6px">Отправьте эту ссылку игрокам: по ней откроются текущие корты, пары и таблица. Она же резервная копия: откройте её на другом телефоне, чтобы продолжить турнир там.</p>
         <input id="shareUrl" readonly style="width:100%">
       </div>
     </div>
@@ -453,6 +469,7 @@ a{color:var(--ball)}
       <button class="sec" id="sFill" type="button">🎲 Разыграть пустые матчи по Эло</button>
       <button id="sNext" type="button">Сформировать следующий раунд</button>
       <button class="sec" id="sAuto" type="button">Доиграть всё до конца</button>
+      <button class="sec" id="sUndo" type="button">↶ Отменить</button>
       <button class="danger" id="sReset" type="button">Очистить</button>
     </div>
   </div>
@@ -630,9 +647,37 @@ const pwHash=(l,p)=>h32(l.trim().toLowerCase()+':'+p,2166136261)+'-'+h32(p+'|'+l
 
 /* ---------- state: official tournament (O) and personal simulation (S) ---------- */
 const freshO=()=>({players:DEFAULT_PLAYERS.map((p,i)=>({...p,nick:NICKS[p.id]||'',pid:i+1})),nextPid:DEFAULT_PLAYERS.length+1,cfg:{...OFFICIAL_CFG},tour:null});
+const FMT=['ttb','tgames'],int=(v,d=0)=>Number.isFinite(+v)&&v!==null&&v!==''?Math.round(+v):d;
+// checks a saved or shared tournament; returns null if it cannot be used
+function normT(t,ids){
+ if(!t||!Array.isArray(t.rounds)||!t.rounds.length)return null;
+ const c=t.C||{},C={format:FMT.includes(c.format)?c.format:'ttb',match:int(c.match,15),minPerGame:+c.minPerGame||4,secPerPoint:int(c.secPerPoint,20),courts:int(c.courts,4),total:Math.max(int(c.total,8),t.rounds.length),start:/^\d\d:\d\d$/.test(c.start)?c.start:'15:00',warm:int(c.warm),trans:int(c.trans)};
+ const rounds=[];
+ for(const r of t.rounds){const seen=new Set(),ok=id=>ids.has(id)&&!seen.has(id)&&!!seen.add(id),ms=[];
+  if(!r||!Array.isArray(r.matches))return null;
+  for(const [i,m] of r.matches.entries()){const a=(m.a||[]).map(Number),b=(m.b||[]).map(Number);
+   if(a.length!==2||b.length!==2||![...a,...b].every(ok))return null;
+   const sc=v=>v==null||v===''?null:Math.max(0,int(v));ms.push({court:i+1,a,b,sa:sc(m.sa),sb:sc(m.sb),mv:m.mv==='a'||m.mv==='b'?m.mv:null})}
+  rounds.push({matches:ms,rest:(r.rest||[]).map(Number).filter(ok),done:!!r.done,lad:!!r.lad,src:typeof r.src==='string'?r.src:null})}
+ return{C,rounds,cheered:t.cheered?1:0}}
+function normO(v){
+ if(!v||!Array.isArray(v.players))return null;const seen=new Set(),pl=[];
+ v.players.forEach(p=>{const pid=int(p.pid);if(pid>0&&!seen.has(pid)){seen.add(pid);pl.push({name:String(p.name||'Игрок'),s:int(p.s,1300),d:int(p.d,1300),id:int(p.id)||null,nick:p.nick==null?null:String(p.nick),pid,out:!!p.out})}});
+ const c=v.cfg||{},cfg={...OFFICIAL_CFG};['warm','awards','trans','match','courts','minPerGame','secPerPoint'].forEach(k=>{if(Number.isFinite(+c[k])&&c[k]!=null)cfg[k]=+c[k]});['start','end'].forEach(k=>{if(/^\d\d:\d\d$/.test(c[k]))cfg[k]=c[k]});
+ return{players:pl,nextPid:Math.max(int(v.nextPid,1),...pl.map(p=>p.pid+1)),cfg,tour:normT(v.tour,seen),...(v.at?{at:String(v.at)}:{})}}
+// short snapshot link: only what differs from the built-in list, so it fits one chat message
+const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/'))));
+const pRow=p=>[p.pid,p.name,p.s,p.d,p.id||0,p.nick||'',p.out?1:0];
+function packO(o){const base=Object.fromEntries(freshO().players.map(p=>[p.pid,JSON.stringify(pRow(p))])),T=o.tour;
+ return b64e(JSON.stringify({p:o.players.map(pRow).filter(r=>base[r[0]]!==JSON.stringify(r)),x:Object.keys(base).map(Number).filter(id=>!o.players.some(p=>p.pid===id)),n:o.nextPid,c:o.cfg,at:o.at,
+  t:T&&{C:T.C,h:T.cheered?1:0,r:T.rounds.map(r=>[(r.done?1:0)+(r.lad?2:0),r.matches.map(m=>[...m.a,...m.b,m.sa??-1,m.sb??-1,m.mv==='a'?1:m.mv==='b'?2:0].join('.')).join('_'),(r.rest||[]).join('.')])}}))}
+function unpackO(t){const z=JSON.parse(b64d(t)),by={};freshO().players.forEach(p=>by[p.pid]=p);(z.x||[]).forEach(i=>delete by[i]);
+ (z.p||[]).forEach(r=>by[r[0]]={pid:r[0],name:r[1],s:r[2],d:r[3],id:r[4],nick:r[5],out:!!r[6]});
+ const tour=z.t&&{C:z.t.C,cheered:z.t.h,rounds:z.t.r.map(r=>({done:!!(r[0]&1),lad:!!(r[0]&2),matches:r[1].split('_').map(q=>{const n=q.split('.').map(Number);return{a:[n[0],n[1]],b:[n[2],n[3]],sa:n[4]<0?null:n[4],sb:n[5]<0?null:n[5],mv:[null,'a','b'][n[6]]}}),rest:r[2]?r[2].split('.').map(Number):[]}))};
+ const o=normO({players:Object.values(by),nextPid:z.n,cfg:z.c,at:z.at,tour});if(o&&o.tour)o.tour.rounds.forEach((r,i)=>{if(i&&r.lad)r.src=sigR(o.tour.rounds[i-1])});return o}
 let VIEW=null;
-try{const m=location.hash.match(/^#view=(.+)$/);if(m)VIEW=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){VIEW=null}
-function loadO(){if(VIEW)return VIEW;try{const v=JSON.parse(localStorage.getItem(KEY_OFF));if(v&&v.players)return{...freshO(),...v,cfg:{...OFFICIAL_CFG,...v.cfg}}}catch(e){}return freshO()}
+try{const m=location.hash.match(/^#(view|v2)=(.+)$/);if(m)VIEW=m[1]==='v2'?unpackO(m[2]):normO(JSON.parse(b64d(m[2])))}catch(e){VIEW=null}
+function loadO(){if(VIEW)return VIEW;try{const raw=localStorage.getItem(KEY_OFF),v=raw&&JSON.parse(raw),o=v&&normO(v);if(v&&v.tour&&(!o||!o.tour))localStorage.setItem(KEY_OFF+'-broken',raw);if(o)return o}catch(e){}return freshO()}
 
 // "Имя «Прозвище» Фамилия" with the nickname styled as glowing festive text
 function fullName(p,big){const [last,...rest]=(p.name||'').split(' ');const first=rest.join(' ');
@@ -647,12 +692,22 @@ function avatar(p,cls='',w=96){if(p&&p.id&&PHOTOS[p.id])return `<img class="av $
 function avErr(img){if(img.dataset.full&&img.src!==img.dataset.full){img.src=img.dataset.full;img.dataset.full='';return}const s=document.createElement('span');s.className=img.className+' ini';s.textContent=img.dataset.ini||'';img.replaceWith(s)}
 function loadS(){try{const v=JSON.parse(localStorage.getItem(KEY_SIM));if(v)return{...DEF,...v}}catch(e){}return{...DEF,sand:null}}
 let O=loadO(),S=loadS();
+const fits=T=>T&&normT(T,new Set(O.players.map(p=>p.pid)));
+if(S.sand)S.sand=fits(S.sand)||null;
 O.players.forEach(p=>{if(p.nick==null||p.nick==='Главный Дед Мороз'||p.nick==='Северный Олень'||p.nick==='Мандариновый Флип'||p.nick==='Ёлочная Прищепка')p.nick=NICKS[p.id]||''});
 Object.defineProperty(S,'players',{get:()=>O.players,enumerable:false});
-let ADM=false;try{ADM=!VIEW&&sessionStorage.getItem('xmas27-admin')===ADMIN.hash}catch(e){}
+let ADM=false;try{ADM=localStorage.getItem('xmas27-admin')===ADMIN.hash}catch(e){}
 const isAdmin=()=>ADM&&!VIEW;
 function save(){try{localStorage.setItem(KEY_SIM,JSON.stringify(S))}catch(e){}
- if(isAdmin())try{localStorage.setItem(KEY_OFF,JSON.stringify(O))}catch(e){}}
+ if(isAdmin())try{localStorage.setItem(KEY_OFF,JSON.stringify(O))}catch(e){msg('Браузер не сохраняет данные! Выйдите из режима инкогнито или скопируйте «Ссылку на таблицу».')}}
+/* undo history: every change of the tournament can be taken back, also after a reload */
+const KEY_HIST='xmas27-history-v1',HIST={tour:[],sand:[]};
+try{const h=JSON.parse(localStorage.getItem(KEY_HIST));if(Array.isArray(h))HIST.tour=h}catch(e){}
+function pushH(key,tag){const h=HIST[key],last=h[h.length-1];if(tag&&last&&last.tag===tag)return;
+ h.push({tag:tag||'',s:JSON.stringify(key==='tour'?O:S.sand)});if(h.length>40)h.shift();saveH()}
+function saveH(){if(isAdmin())try{localStorage.setItem(KEY_HIST,JSON.stringify(HIST.tour))}catch(e){}}
+function undo(key){if(!canEdit(key))return;const x=HIST[key].pop();if(!x)return msg('Отменять нечего');
+ const v=JSON.parse(x.s);if(key==='tour')O=normO(v)||O;else S.sand=fits(v)||null;EDIT=null;SEL=0;saveH();save();renderAll();msg('Последнее действие отменено')}
 const R=p=>S.ratingType==='s'?p.s:p.d;
 const short=n=>{const [f,...r]=n.split(' ');return r.length?f+' '+r.map(x=>x[0]+'.').join(''):n};
 const cfgOf=o=>({...S,...(o||{})});
@@ -688,9 +743,9 @@ document.querySelectorAll('.tabs button').forEach(b=>{
 /* ---------- admin login ---------- */
 $('loginForm').onsubmit=e=>{e.preventDefault();
  if(pwHash(ADMIN.login,$('lgPass').value)===ADMIN.hash){
-  ADM=true;try{sessionStorage.setItem('xmas27-admin',ADMIN.hash)}catch(e){}$('lgPass').value='';msg('Вы вошли как администратор');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}renderAll()}
+  ADM=true;try{localStorage.setItem('xmas27-admin',ADMIN.hash)}catch(e){}$('lgPass').value='';msg('Вы вошли как администратор');try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}renderAll()}
  else msg('Неверный пароль')};
-$('logoutBtn').onclick=()=>{ADM=false;try{sessionStorage.removeItem('xmas27-admin')}catch(e){}renderAll()};
+$('logoutBtn').onclick=()=>{ADM=false;try{localStorage.removeItem('xmas27-admin')}catch(e){}renderAll()};
 
 /* ---------- simulation settings ---------- */
 const FIELDS=['format','start','end','warm','awards','trans','match','minPerGame','secPerPoint','courts','rounds','ratingType','autoRounds'];
@@ -718,9 +773,9 @@ function renderSettings(){
 /* ---------- official format (admin) ---------- */
 const OF=['start','end','warm','awards','trans','match','courts'];
 OF.forEach(k=>$('o_'+k).onchange=()=>{if(!isAdmin())return;
- if(O.tour){msg('Турнир уже идёт. Сбросьте его, чтобы менять формат.');renderAll();return}
- const e=$('o_'+k);let v=e.value;if(e.type==='number'){v=parseFloat(v);if(!isFinite(v))v=OFFICIAL_CFG[k];v=Math.max(+e.min,Math.min(+e.max,v))}
- O.cfg[k]=v;save();renderAll()});
+ if(O.tour&&k==='courts'){msg('Во время турнира число кортов не меняется');renderAll();return}
+ pushH('tour');const e=$('o_'+k);let v=e.value;if(e.type==='number'){v=parseFloat(v);if(!isFinite(v))v=OFFICIAL_CFG[k];v=Math.max(+e.min,Math.min(+e.max,v))}
+ O.cfg[k]=v;if(O.tour&&k in O.tour.C)O.tour.C[k]=v;save();renderAll()});
 function renderOfficial(){
  $('offCard').classList.toggle('hide',!isAdmin());if(!isAdmin())return;
  OF.forEach(k=>$('o_'+k).value=O.cfg[k]);
@@ -731,14 +786,16 @@ function renderOfficial(){
 $('addP').onclick=()=>{if(!isAdmin())return;
  const name=$('newName').value.trim();if(!name)return;
  const s=parseInt($('newS').value)||parseInt($('newD').value)||1300,d=parseInt($('newD').value)||s;
- O.players.push({name,s,d,pid:O.nextPid++});$('newName').value=$('newS').value=$('newD').value='';
+ pushH('tour');O.players.push({name,s,d,id:null,nick:'',out:false,pid:O.nextPid++});$('newName').value=$('newS').value=$('newD').value='';
  save();renderAll()};
 $('newName').onkeydown=e=>{if(e.key==='Enter')$('addP').click()};
-function editP(pid,field,val){if(!isAdmin())return;const p=O.players.find(x=>x.pid===pid);if(!p)return;
- if(field==='name')p.name=val.trim()||p.name;else if(field==='nick')p.nick=val.trim();else p[field]=parseInt(val)||p[field];save();renderAll()}
+function editP(pid,field,val){if(!isAdmin())return;const p=O.players.find(x=>x.pid===pid);if(!p)return;pushH('tour',field+pid);
+ if(field==='name')p.name=val.trim()||p.name;else if(field==='nick')p.nick=val.trim();else p[field]=parseInt(val)||p[field];save();renderAll(true)}
+function toggleOut(pid){if(!isAdmin())return;const p=O.players.find(x=>x.pid===pid);if(!p)return;pushH('tour');p.out=!p.out;save();renderAll();msg(p.out?short(p.name)+' не войдёт в следующие раунды. В текущем его можно заменить через «✏️ Пары».':short(p.name)+' снова в игре')}
 function delP(pid){if(!isAdmin())return;
  const used=[O.tour,S.sand].some(T=>T&&T.rounds.some(r=>r.matches.some(m=>[...m.a,...m.b].includes(pid))));
- if(used){msg('Игрок уже стоит в турнире или симуляции. Сначала сбросьте их.');return}
+ if(used){msg('Игрок уже стоит в раундах. Нажмите «Выбыл», чтобы убрать его из следующих.');return}
+ pushH('tour');
  O.players=O.players.filter(x=>x.pid!==pid);save();renderAll()}
 function renderPlayers(){
  const A=isAdmin(),ps=[...O.players].sort((a,b)=>b.d-a.d);
@@ -748,12 +805,13 @@ function renderPlayers(){
    ${A?`<input value="${esc(p.name)}" onchange="editP(${p.pid},'name',this.value)"><input value="${esc(p.nick||'')}" placeholder="Прозвище" onchange="editP(${p.pid},'nick',this.value)">`
      :`<div class="pfirst">${esc((p.name.split(' ').slice(1).join(' '))||p.name)}</div>${p.nick?`<div class="nick pnick">«${esc(p.nick)}»</div>`:''}<div class="plast">${esc(p.name.split(' ')[0])}</div>`}
    <div class="elo"><span title="Парный Эло">👥 ${A?`<input type="number" value="${p.d}" onchange="editP(${p.pid},'d',this.value)">`:`<b>${p.d}</b>`}</span><span title="Одиночный Эло">👤 ${A?`<input type="number" value="${p.s}" onchange="editP(${p.pid},'s',this.value)">`:`<b>${p.s}</b>`}</span></div>
+   ${A?`<button class="sec outb" onclick="toggleOut(${p.pid})">${p.out?'↩ Вернуть в игру':'Выбыл'}</button>`:p.out?'<span class="pill red">выбыл</span>':''}
    ${p.id?`<a class="muted" href="https://www.ligatennisa.com/players/${p.id}" target="_blank" rel="noopener">профиль в лиге →</a>`:''}
   </div></div>`).join('');
  $('addRow').classList.toggle('hide',!A);
- const n=O.players.length,cap=O.cfg.courts*4;
+ const n=O.players.filter(p=>!p.out).length,cap=O.cfg.courts*4;
  $('pcount').textContent=n+' из '+cap;
- $('pwarn').textContent=n===cap?'':n<cap?`Не хватает ${cap-n} ${plural(cap-n,'игрока','игроков','игроков')}: без полного состава лестница по кортам не работает.`:`Игроков больше, чем мест (${cap}).`;
+ $('pwarn').textContent=n===cap?'':n<cap?`В игре ${n} из ${cap}: на кортах ${Math.floor(n/4)*4}, остальные отдыхают по очереди. Добавьте замену, чтобы заработала лестница.`:`Запасных: ${n-cap}. Они входят в игру вместо выбывших.`;
 }
 /* ---------- core logic ---------- */
 function partnersOf(rounds){const m=new Set();rounds.forEach(r=>r.matches.forEach(x=>[x.a,x.b].forEach(p=>{m.add(p[0]+'-'+p[1]);m.add(p[1]+'-'+p[0])})));return m}
@@ -780,19 +838,28 @@ function pairUp(g,H){
  const sc=opts.map(o=>[cost(o)+Math.random()*0.5,o]).sort((x,y)=>x[0]-y[0]);
  return sc[0][1];
 }
-const ladderOK=(n,courts)=>n%4===0&&n>=4&&n<=courts*4;
-const winLose=m=>m.sa>=m.sb?[m.a,m.b]:[m.b,m.a];
+// which pair goes up: the admin's choice first, then the score; null = undecided
+function autoSide(m){return m.sa==null||m.sb==null||m.sa===m.sb?null:m.sa>m.sb?'a':'b'}
+function upSide(m){return m.mv||autoSide(m)}
+function winLose(m){return upSide(m)==='b'?[m.b,m.a]:[m.a,m.b]}
+function isLadder(r){return !(r.rest||[]).length}
+function sigR(r){return r.matches.map(m=>winLose(m).map(p=>[...p].sort((x,y)=>x-y).join('.')).join('/')).join('|')}
 function buildRound(order,rounds,courts){
- const n=order.length,H=pastPairs(rounds),matches=[];
+ order=order.filter(p=>!p.out);
+ const n=order.length,H=pastPairs(rounds),matches=[],pr=rounds[rounds.length-1];
  // ladder: winners move up a court (stay on court 1), losers move down (stay on the last court)
- if(rounds.length&&ladderOK(n,courts)){
-  const prev=[...rounds[rounds.length-1].matches].sort((x,y)=>x.court-y.court),K=prev.length,W=[],L=[];
-  prev.forEach(m=>{const [w,l]=winLose(m);W.push(w);L.push(l)});
-  for(let c=0;c<K;c++){
-   const g=K===1?[...W[0],...L[0]]:c===0?[...W[0],...W[1]]:c===K-1?[...L[c-1],...L[c]]:[...L[c-1],...W[c+1]];
-   const [a,b]=pairUp(g,H);matches.push({court:c+1,a,b,sa:null,sb:null});
+ if(pr&&isLadder(pr)&&pr.matches.length&&pr.matches.length<=courts){
+  const act=new Set(order.map(p=>p.pid)),inPrev=pr.matches.flatMap(m=>[...m.a,...m.b]),outs=inPrev.filter(id=>!act.has(id)),bench=order.map(p=>p.pid).filter(id=>!inPrev.includes(id));
+  if(outs.length<=bench.length&&(bench.length-outs.length<4||pr.matches.length===courts)){
+   const sub={};outs.forEach((id,i)=>sub[id]=bench[i]);const fix=g=>g.map(id=>sub[id]||id);
+   const prev=[...pr.matches].sort((x,y)=>x.court-y.court),K=prev.length,W=[],L=[];
+   prev.forEach(m=>{const [w,l]=winLose(m);W.push(fix(w));L.push(fix(l))});
+   for(let c=0;c<K;c++){
+    const g=K===1?[...W[0],...L[0]]:c===0?[...W[0],...W[1]]:c===K-1?[...L[c-1],...L[c]]:[...L[c-1],...W[c+1]];
+    const [a,b]=pairUp(g,H);matches.push({court:c+1,a,b,sa:null,sb:null,mv:null});
+   }
+   return{matches,rest:[],done:false,lad:true,src:sigR(pr)};
   }
-  return{matches,rest:[],done:false};
  }
  // round 1 (by rating) or uneven numbers (by standings, extras rest in turn)
  const active=Math.min(courts,Math.floor(n/4))*4,restN=n-active;
@@ -800,8 +867,8 @@ function buildRound(order,rounds,courts){
  if(restN>0){const rc={};order.forEach(p=>rc[p.pid]=0);rounds.forEach(r=>(r.rest||[]).forEach(id=>{if(id in rc)rc[id]++}));
   const idx=order.map((p,i)=>({p,i}));idx.sort((x,y)=>rc[x.p.pid]-rc[y.p.pid]||y.i-x.i);rest=idx.slice(0,restN).map(x=>x.p.pid)}
  const play=order.filter(p=>!rest.includes(p.pid));
- for(let c=0;c<play.length/4;c++){const [a,b]=pairUp(play.slice(c*4,c*4+4).map(p=>p.pid),H);matches.push({court:c+1,a,b,sa:null,sb:null})}
- return{matches,rest,done:false};
+ for(let c=0;c<play.length/4;c++){const [a,b]=pairUp(play.slice(c*4,c*4+4).map(p=>p.pid),H);matches.push({court:c+1,a,b,sa:null,sb:null,mv:null})}
+ return{matches,rest,done:false,lad:false,src:null};
 }
 function nextRoundOrder(players,rounds){
  if(!rounds.length)return [...players].sort((a,b)=>b.d-a.d);
@@ -842,13 +909,34 @@ function matchCard(m,bm,o){
  const nx=o.next||{},mv=id=>nx[id]?(nx[id]<m.court?`<span class="up">↑ К${nx[id]}</span>`:nx[id]>m.court?`<span class="dn">↓ К${nx[id]}</span>`:`<span class="muted">= К${nx[id]}</span>`):'';
  const nm=id=>bm[id]?esc(short(bm[id].name))+(nx[id]?' '+mv(id):''):'?',has=m.sa!=null&&m.sb!=null,{ra,rb,E}=eloE(m,bm);
  const win=has?(m.sa>m.sb?'a':m.sb>m.sa?'b':''):'';
- const side=(t,s,r,e)=>`<div class="tm${win===t?' win':''}${has&&win&&win!==t?' lose':''}${m[t].includes(ME)?' me':''}">
-   <div class="duo">${avatar(bm[m[t][0]])}${avatar(bm[m[t][1]])}</div><div style="flex:1"><div class="pn">${nm(m[t][0])} <span class="muted">+</span> ${nm(m[t][1])}</div>${(bm[m[t][0]]&&bm[m[t][0]].nick)||(bm[m[t][1]]&&bm[m[t][1]].nick)?`<div class="nick sm">${[m[t][0],m[t][1]].map(id=>bm[id]&&bm[id].nick?'«'+esc(bm[id].nick)+'»':'').filter(Boolean).join(' & ')}</div>`:''}<div class="muted sm">Эло ${Math.round(r)} · шанс ${Math.round(100*e)}%</div></div>
-   ${o.edit?`<input type="number" min="0" inputmode="numeric" value="${s??''}" onchange="setScore('${o.key}',${o.ri},${o.mi},'${t[0]}',this.value)">`:`<div class="sc">${s??'–'}</div>`}</div>`;
- const upset=has&&win&&((win==='a')!==(E>=.5))&&Math.abs(E-.5)>.03;
- return `<div class="mc"><div class="mh">${courtIco}<b>Корт ${m.court}</b>${upset?'<span class="tag">сенсация</span>':has&&!win?'<span class="tag">ничья</span>':''}${o.edit&&o.dice?`<button class="dice" title="Разыграть по Эло" onclick="simMatch('${o.key}',${o.ri},${o.mi})">🎲</button>`:''}</div>
+ const side=(t,s,r,e)=>`<div data-s="${t}" class="tm${win===t?' win':''}${has&&win&&win!==t?' lose':''}${m[t].includes(ME)?' me':''}">
+   <div class="duo">${avatar(bm[m[t][0]])}${avatar(bm[m[t][1]])}</div><div style="flex:1"><div class="pn">${nm(m[t][0])} <span class="muted">+</span> ${nm(m[t][1])}</div>${(bm[m[t][0]]&&bm[m[t][0]].nick)||(bm[m[t][1]]&&bm[m[t][1]].nick)?`<div class="nick sm">${[m[t][0],m[t][1]].map(id=>bm[id]&&bm[id].nick?'«'+esc(bm[id].nick)+'»':'').filter(Boolean).join(' & ')}</div>`:''}<div class="muted sm">Эло ${Math.round(r)} · шанс ${Math.round(100*e)}%</div>${o.edit?`<span class="mvs">${mvHtml(o,m,t)}</span>`:''}</div>
+   ${o.edit?`<input type="number" min="0" max="999" inputmode="numeric" aria-label="Счёт пары ${nm(m[t][0]).replace(/<[^>]*>/g,'')}" value="${s??''}" onfocus="this.select()" oninput="setScore('${o.key}',${o.ri},${o.mi},'${t}',this.value)">`:`<div class="sc">${s??'–'}</div>`}</div>`;
+ return `<div class="mc" id="mc-${o.key}-${o.ri}-${o.mi}"><div class="mh">${courtIco}<b>Корт ${m.court}</b><span class="tags">${tagsHtml(m,bm)}</span>${o.edit&&o.dice?`<button class="dice" title="Разыграть по Эло" onclick="simMatch('${o.key}',${o.ri},${o.mi})">🎲</button>`:''}</div>
   ${side('a',m.sa,ra,E)}${side('b',m.sb,rb,1-E)}</div>`;
 }
+function tagsHtml(m,bm){const w=autoSide(m),E=eloE(m,bm).E;
+ return m.sa!=null&&m.sb!=null?(!w?'<span class="tag">ничья</span>':((w==='a')!==(E>=.5))&&Math.abs(E-.5)>.03?'<span class="tag">сенсация</span>':''):''}
+// button "who goes up / down": follows the score, a tap turns it round
+function mvHtml(o,m,t){const T=getT(o.key),r=T&&T.rounds[o.ri];if(!r||!isLadder(r)||r.matches.length<2)return'';
+ const K=r.matches.length,c=m.court,u=upSide(m),up=u===t;if(!u&&(m.sa==null||m.sb==null))return'';
+ const tx=!u?'↑ вверх?':up?(c===1?'остаётся на К1':'↑ на К'+(c-1)):(c===K?'остаётся на К'+K:'↓ на К'+(c+1));
+ return `<button type="button" class="mvb${!u?'':up?' u':' d'}" title="Нажмите, чтобы поменять, кто идёт вверх" onclick="flipMv('${o.key}',${o.ri},${o.mi},'${t}')">${tx}${m.mv?' ✋':''}</button>`}
+function flipMv(key,ri,mi,t){if(!canEdit(key))return;const m=getT(key).rounds[ri].matches[mi],u=upSide(m),to=u?(u==='a'?'b':'a'):t;
+ pushH(key);m.mv=to===autoSide(m)?null:to;save();renderAll()}
+/* manual pairs: tap one player, then another, and they change places (any court, any pair, the bench) */
+let EDIT=null,SEL=0;
+const benchOf=r=>{const inn=new Set(r.matches.flatMap(m=>[...m.a,...m.b]));return O.players.filter(p=>!inn.has(p.pid)&&(!p.out||(r.rest||[]).includes(p.pid)))};
+function editPairs(key,ri){EDIT=EDIT&&EDIT.key===key&&EDIT.ri===ri?null:{key,ri};SEL=0;renderAll()}
+function pick(key,ri,pid){if(!canEdit(key))return;if(!SEL||SEL===pid){SEL=SEL===pid?0:pid;renderAll();return}
+ const r=getT(key).rounds[ri],swp=id=>id===SEL?pid:id===pid?SEL:id,inn=id=>r.matches.some(m=>[...m.a,...m.b].includes(id));
+ if(!inn(SEL)&&!inn(pid)){SEL=pid;renderAll();return}
+ pushH(key);r.matches.forEach(m=>{m.a=m.a.map(swp);m.b=m.b.map(swp)});r.rest=(r.rest||[]).map(swp);SEL=0;save();renderAll()}
+function mixPairs(key,ri,mi){if(!canEdit(key))return;pushH(key);const m=getT(key).rounds[ri].matches[mi],[x,y]=m.a,[z,w]=m.b;m.a=[x,z];m.b=[w,y];SEL=0;save();renderAll()}
+function editCard(m,bm,o,H){const chip=id=>`<button type="button" class="chip${SEL===id?' sel':''}" onclick="pick('${o.key}',${o.ri},${id})">${avatar(bm[id])}<span>${esc(short(bm[id].name))}</span></button>`;
+ const pr=t=>`<div class="edp">${chip(m[t][0])}${chip(m[t][1])}${H.pa(...m[t])?'<div class="warn">уже играли в паре</div>':''}</div>`;
+ return `<div class="mc"><div class="mh">${courtIco}<b>Корт ${m.court}</b><button type="button" class="sec mix" onclick="mixPairs('${o.key}',${o.ri},${o.mi})">🔄 Другие пары</button></div>${pr('a')}<div class="muted" style="text-align:center">против</div>${pr('b')}</div>`}
+
 function standTable(rounds){
  const cur=standings(O.players,rounds);
  const prev=rounds.length>1?standings(O.players,rounds.slice(0,-1)):null,pi={};
@@ -857,77 +945,116 @@ function standTable(rounds){
   cur.map((x,i)=>{const d=prev?pi[x.p.pid]-i:0;return `<tr data-pid="${x.p.pid}"><td>${i+1}${d>0?` <span class="up">▲${d}</span>`:d<0?` <span class="dn">▼${-d}</span>`:''}</td><td><div class="who sm2">${avatar(x.p)}<div>${esc(short(x.p.name))}${x.p.nick?`<div class="nick sm">«${esc(x.p.nick)}»</div>`:''}</div></div></td><td class="n"><b>${x.pts}</b></td><td class="n">${x.diff>0?'+':''}${x.diff}</td><td class="n">${x.played}${x.rests?'+'+x.rests+'о':''}</td></tr>`}).join('')+'</tbody></table>';
 }
 const nextCourts=r=>{const o={};if(r)r.matches.forEach(m=>[...m.a,...m.b].forEach(id=>o[id]=m.court));return o};
+// the next round was built from other results than the ones entered now
+const staleR=(rounds,ri)=>ri>0&&!!rounds[ri].src&&rounds[ri].src!==sigR(rounds[ri-1]);
+function noteHtml(key,ri){const T=getT(key);if(!canEdit(key)||!T||!staleR(T.rounds,ri))return'';
+ return `<div class="note">Результат раунда ${ri} изменился, а раунд ${ri+1} собран по старому счёту. <div class="row"><button type="button" onclick="rebuild('${key}',${ri},event)">Пересобрать раунд ${ri+1}</button><button type="button" class="sec" onclick="keepRound('${key}',${ri})">Оставить как есть</button></div></div>`}
 function roundsHtml(rounds,C,bm,key){
- const sc=schedule(C),ed=canEdit(key);
- return [...rounds].map((r,ri)=>({r,ri})).reverse().map(({r,ri})=>`<div class="card rd"><h2>Раунд ${ri+1} ${sc[ri]?`<span class="muted">${hhmm(sc[ri][0])}–${hhmm(sc[ri][1])}</span>`:''}${r.done?' <span class="pill">сыгран</span>':' <span class="pill red">идёт</span>'}</h2>
-  <div class="courts">${r.matches.map((m,mi)=>matchCard(m,bm,{edit:ed,dice:key==='sand',key,ri,mi,next:nextCourts(rounds[ri+1])})).join('')}</div>
-  ${r.rest&&r.rest.length?`<p class="muted">Отдыхают: ${r.rest.map(id=>esc(short(bm[id].name))).join(', ')}${r.done?` (+${restValue(r)} очка каждому)`:''}</p>`:''}</div>`).join('');
+ const sc=schedule(C),ed=canEdit(key),last=rounds.length-1;
+ return [...rounds].map((r,ri)=>({r,ri})).reverse().map(({r,ri})=>{const on=ed&&EDIT&&EDIT.key===key&&EDIT.ri===ri,H=on?pastPairs(rounds.slice(0,ri)):null,bn=benchOf(r),rs=(r.rest||[]).filter(id=>bm[id]),sp=bn.filter(p=>!rs.includes(p.pid));
+  return `<div class="card rd"><h2>Раунд ${ri+1} ${sc[ri]?`<span class="muted">${hhmm(sc[ri][0])}–${hhmm(sc[ri][1])}</span>`:''}${r.done?' <span class="pill">сыгран</span>':' <span class="pill red">идёт</span>'}${ed?`<span class="rtools"><button type="button" class="${on?'':'sec'}" onclick="editPairs('${key}',${ri})">${on?'✓ Готово':'✏️ Пары'}</button>${ri===last&&ri>0?`<button type="button" class="danger" onclick="dropRound('${key}',event)">Удалить раунд</button>`:''}</span>`:''}</h2>
+  <div id="nt-${key}-${ri}">${noteHtml(key,ri)}</div>
+  ${on?`<p class="muted">Нажмите на игрока, потом на другого: они поменяются местами. Можно между парами, кортами и запасными.${r.matches.some(m=>m.sa!=null)?' Введённый счёт остаётся за местом на корте.':''}</p>`:''}
+  <div class="courts">${r.matches.map((m,mi)=>on?editCard(m,bm,{key,ri,mi},H):matchCard(m,bm,{edit:ed,dice:key==='sand',key,ri,mi,next:nextCourts(rounds[ri+1])})).join('')}</div>
+  ${on&&bn.length?`<div class="edp" style="margin-top:10px"><span class="muted">Не играют:</span>${bn.map(p=>`<button type="button" class="chip${SEL===p.pid?' sel':''}" onclick="pick('${key}',${ri},${p.pid})">${avatar(p)}<span>${esc(short(p.name))}</span></button>`).join('')}</div>`:''}
+  ${!on&&rs.length?`<p class="muted">Отдыхают: ${rs.map(id=>esc(short(bm[id].name))).join(', ')}${r.done?` (+${restValue(r)} очка каждому)`:''}</p>`:''}${!on&&ed&&sp.length?`<p class="muted">Запасные: ${sp.map(p=>esc(short(p.name))).join(', ')}</p>`:''}</div>`}).join('');
 }
+const hasScore=r=>r.matches.some(m=>m.sa!=null||m.sb!=null);
+function rebuild(key,ri,e){if(!canEdit(key))return;const T=getT(key);
+ const go=()=>{pushH(key);T.rounds.length=ri;T.rounds.push(buildRound(nextRoundOrder(O.players,T.rounds),T.rounds,TC(key).courts));T.cheered=0;EDIT=null;SEL=0;save();renderAll();msg('Раунд '+(ri+1)+' собран заново')};
+ T.rounds.slice(ri).some(hasScore)?ask(e.target,'Счёт раунда '+(ri+1)+' и следующих удалится',go):go()}
+function keepRound(key,ri){if(!canEdit(key))return;pushH(key);const R0=getT(key).rounds;R0[ri].src=sigR(R0[ri-1]);save();renderAll()}
+function dropRound(key,e){if(!canEdit(key))return;const T=getT(key);if(T.rounds.length<2)return;
+ const go=()=>{pushH(key);T.rounds.pop();T.rounds[T.rounds.length-1].done=false;T.cheered=0;EDIT=null;SEL=0;save();renderAll()};
+ hasScore(T.rounds[T.rounds.length-1])?ask(e.target,'Счёт раунда удалится',go):go()}
 function startT(key,e){
  if(!canEdit(key))return;
- if(O.players.length<4){msg('Нужно минимум 4 игрока');return}
- const go=()=>{const C=snapOf(key==='tour'?O.cfg:cfgOf());setT(key,{C,rounds:[buildRound(nextRoundOrder(O.players,[]),[],C.courts)]});save();renderAll()};
+ if(O.players.filter(p=>!p.out).length<4){msg('Нужно минимум 4 игрока');return}
+ const go=()=>{pushH(key);EDIT=null;SEL=0;const C=snapOf(key==='tour'?O.cfg:cfgOf());setT(key,{C,rounds:[buildRound(nextRoundOrder(O.players,[]),[],C.courts)]});save();renderAll()};
  const T=getT(key);T&&T.rounds.some(r=>r.matches.some(m=>m.sa!=null))?ask(e.target,'Текущие раунды удалятся',go):go();
 }
 function nextT(key){
  if(!canEdit(key))return;
  const T=getT(key);if(!T)return;const C=TC(key),cur=T.rounds[T.rounds.length-1];
  if(cur.matches.some(m=>m.sa==null||m.sb==null)){msg('Заполните счёт всех матчей текущего раунда');return false}
- if(ladderOK(O.players.length,C.courts)&&cur.matches.some(m=>m.sa===m.sb)){msg('Есть ничья: сыграйте решающий мяч и добавьте его победителю');return false}
- cur.done=true;
+ const tie=cur.matches.find(m=>!upSide(m));
+ if(isLadder(cur)&&cur.matches.length>1&&tie){msg('Корт '+tie.court+': ничья. Добавьте решающий мяч или нажмите «↑ вверх?» у пары, которая поднимается');return false}
+ if(O.players.filter(p=>!p.out).length<4){msg('В игре меньше 4 игроков');return false}
+ pushH(key);EDIT=null;SEL=0;cur.done=true;
  if(T.rounds.length<C.total){T.rounds.push(buildRound(nextRoundOrder(O.players,T.rounds),T.rounds,C.courts));fireworks(false)}
  save();renderAll();return true;
 }
-function simMatch(key,ri,mi){if(key!=='sand')return;const m=S.sand.rounds[ri].matches[mi];[m.sa,m.sb]=simScore(m,byIdMap(),TC(key));save();renderAll()}
+function simMatch(key,ri,mi){if(key!=='sand')return;pushH('sand');const m=S.sand.rounds[ri].matches[mi];[m.sa,m.sb]=simScore(m,byIdMap(),TC(key));save();renderAll()}
 function setScore(key,ri,mi,side,val){
  if(!canEdit(key))return;
- const m=getT(key).rounds[ri].matches[mi],v=val===''?null:Math.max(0,parseInt(val)||0);
+ const T=getT(key),m=T.rounds[ri].matches[mi],v=val===''?null:Math.min(999,Math.max(0,parseInt(val)||0));
+ pushH(key,'sc'+T.rounds.length+'.'+ri+'.'+mi+side);
  if(side==='a')m.sa=v;else m.sb=v;
- save();renderAll();
+ save();softScore(key,ri,mi);
 }
+// refresh everything around the score fields without touching them, so the phone keyboard stays open
+function softScore(key,ri,mi){const T=getT(key),m=T.rounds[ri].matches[mi],el=$(`mc-${key}-${ri}-${mi}`),w=autoSide(m);
+ if(el){el.querySelector('.tags').innerHTML=tagsHtml(m,byIdMap());
+  el.querySelectorAll('.tm').forEach(x=>{const t=x.dataset.s;x.classList.toggle('win',w===t);x.classList.toggle('lose',!!w&&w!==t);x.querySelector('.mvs').innerHTML=mvHtml({key,ri,mi},m,t)})}
+ const n=$(`nt-${key}-${ri+1}`);if(n)n.innerHTML=noteHtml(key,ri+1);
+ renderStand(key);renderMe()}
 ['tour','sand'].forEach(key=>{const v=TV[key];
  $(v.start).onclick=e=>startT(key,e);
  $(v.next).onclick=()=>nextT(key);
- $(v.reset).onclick=e=>{if(!canEdit(key))return;ask(e.target,'Удалить все раунды?',()=>{setT(key,null);save();renderAll()})};
+ $(v.reset).onclick=e=>{if(!canEdit(key))return;ask(e.target,'Удалить все раунды?',()=>{pushH(key);EDIT=null;SEL=0;setT(key,null);save();renderAll()})};
 });
-$('sFill').onclick=()=>{const T=S.sand;if(!T)return;const cur=T.rounds[T.rounds.length-1],bm=byIdMap(),C=TC('sand');
+$('undoBtn').onclick=()=>undo('tour');$('sUndo').onclick=()=>undo('sand');
+$('totPlus').onclick=()=>{if(!isAdmin()||!O.tour)return;pushH('tour');O.tour.C.total++;O.tour.cheered=0;save();renderAll()};
+$('totMinus').onclick=()=>{if(!isAdmin()||!O.tour)return;if(O.tour.C.total<=O.tour.rounds.length){msg('Раунд '+O.tour.rounds.length+' уже создан. Удалите его или нажмите «Завершить досрочно»');return}pushH('tour');O.tour.C.total--;save();renderAll()};
+$('endNow').onclick=e=>{if(!isAdmin()||!O.tour)return;const T=O.tour,cur=T.rounds[T.rounds.length-1],full=cur.matches.every(m=>m.sa!=null&&m.sb!=null);
+ if(!full&&hasScore(cur)){msg('В раунде '+T.rounds.length+' введена только часть счёта. Заполните остальное или удалите раунд');return}
+ if(!full&&T.rounds.length<2){msg('Ещё не сыграно ни одного раунда');return}
+ ask(e.target,'Турнир закончится сейчас',()=>{pushH('tour');if(!full)T.rounds.pop();T.rounds[T.rounds.length-1].done=true;T.C.total=T.rounds.length;EDIT=null;SEL=0;save();renderAll()})};
+$('sFill').onclick=()=>{const T=S.sand;if(!T)return;pushH('sand');const cur=T.rounds[T.rounds.length-1],bm=byIdMap(),C=TC('sand');
  cur.matches.forEach(m=>{if(m.sa==null||m.sb==null)[m.sa,m.sb]=simScore(m,bm,C)});save();renderAll()};
-$('sAuto').onclick=()=>{if(!S.sand)startT('sand',{target:$('sStart')});const T=S.sand,C=TC('sand');
+$('sAuto').onclick=()=>{if(!S.sand)startT('sand',{target:$('sStart')});const T=S.sand,C=TC('sand');if(!T)return;pushH('sand');EDIT=null;SEL=0;
  for(let g=0;g<50&&T;g++){const cur=T.rounds[T.rounds.length-1],bm=byIdMap();
   cur.matches.forEach(m=>{if(m.sa==null||m.sb==null)[m.sa,m.sb]=simScore(m,bm,C)});
   cur.done=true;if(T.rounds.length>=C.total)break;T.rounds.push(buildRound(nextRoundOrder(O.players,T.rounds),T.rounds,C.courts))}
  save();renderAll()};
+const isFin=key=>{const T=getT(key);return!!T&&T.rounds.length>=TC(key).total&&T.rounds[T.rounds.length-1].done};
+function renderStand(key){const v=TV[key],T=getT(key),rounds=T?T.rounds:[];$(v.stand).innerHTML=standTable(rounds);
+ if(isFin(key)){const top=standings(O.players,rounds).slice(0,3);$(v.stand).insertAdjacentHTML('afterbegin',`<div class="podium">${top.map((x,i)=>`<div><span>${['🥇','🥈','🥉'][i]}</span>${avatar(x.p,'xl')}${esc(short(x.p.name))}${x.p.nick?`<span class="nick">«${esc(x.p.nick)}»</span>`:''}<b>${x.pts}</b></div>`).join('')}</div>`)}}
 function renderT(key){
  const v=TV[key],T=getT(key),C=TC(key),bm=byIdMap(),rounds=T?T.rounds:[];
  const finished=T&&rounds.length>=C.total&&rounds[rounds.length-1].done;
  const info=!T?(key==='tour'?'ещё не начат':'не начата'):finished?'завершён':`раунд ${rounds.length} из ${C.total}`;
  $(v.info).textContent=info;if(key==='tour')$('roundInfoPub').textContent=info;
  $(v.box).innerHTML=T?roundsHtml(rounds,C,bm,key):`<div class="card muted">${key==='tour'?`Турнир начнётся в ${C.start}. Корты и пары первого раунда появятся здесь, как только администратор их сформирует. Распределение по кортам — на вкладке «Правила».`:'Нажмите «Новая симуляция»: первый раунд составится по рейтингу. Дальше вводите счёт руками или жмите 🎲, а пары следующего раунда подберутся автоматически.'}</div>`;
- $(v.stand).innerHTML=standTable(rounds);
+ renderStand(key);
  if(finished&&T&&!T.cheered){T.cheered=1;save();setTimeout(()=>fireworks(true),300)}
- if(finished){const top=standings(O.players,rounds).slice(0,3);$(v.stand).insertAdjacentHTML('afterbegin',`<div class="podium">${top.map((x,i)=>`<div><span>${['🥇','🥈','🥉'][i]}</span>${avatar(x.p,'xl')}${esc(short(x.p.name))}${x.p.nick?`<span class="nick">«${esc(x.p.nick)}»</span>`:''}<b>${x.pts}</b></div>`).join('')}</div>`)}
  $(v.start).textContent=key==='tour'?(T?'Начать заново':'Начать турнир (раунд 1)'):(T?'Начать заново':'Новая симуляция');
  $(v.next).disabled=!T||finished;
  $(v.next).textContent=T&&rounds.length>=C.total?'Завершить':`Сформировать раунд ${rounds.length+1}`;
  if(v.fill)$(v.fill).disabled=!T||finished;
- $(v.hint).textContent=`${C.format==='ttb'?'Тай-брейк':'Геймы'}, ${C.total} ${plural(C.total,'раунд','раунда','раундов')} по ${C.match} мин. Введите, сколько ${unit(C)} набрала каждая пара, затем «Сформировать раунд»: победители поднимутся на корт выше, проигравшие спустятся, пары составятся без повторов.`;
+ $(v.hint).textContent=`${C.format==='ttb'?'Тай-брейк':'Геймы'}, ${C.total} ${plural(C.total,'раунд','раунда','раундов')} по ${C.match} мин. Введите, сколько ${unit(C)} набрала каждая пара, и нажмите «Сформировать раунд». Всё можно поправить руками: счёт в любом раунде, пары и корты через «✏️ Пары», кто идёт вверх или вниз кнопкой под парой. «↶ Отменить» возвращает последнее действие.`;
+ if(key==='tour'){const sb=$('startBtn'),nb=$('nextBtn');sb.className=T?'danger':'';if(T){if(sb.parentNode!==$('resetT').parentNode)$('resetT').before(sb)}else if(sb.nextElementSibling!==nb)nb.before(sb);nb.classList.toggle('hide',!T);$('totalRow').classList.toggle('hide',!T);$('totVal').textContent=C.total}
+ $(key==='tour'?'undoBtn':'sUndo').disabled=!HIST[key].length;
 }
 function renderAdmin(){
  const A=isAdmin();
  const wantLogin=location.hash==='#admin';
  $('loginBox').classList.toggle('hide',A||!!VIEW||!wantLogin);$('adminBox').classList.toggle('hide',!A);
+ $('buyBtn').classList.toggle('hide',A);
  $('adminCard').classList.toggle('hide',!!VIEW||(!A&&!wantLogin));
  $('viewBanner').classList.toggle('hide',!VIEW);
- if(VIEW)$('viewBanner').innerHTML=`<svg class="hico sm" aria-hidden="true"><use href="#msLogo" width="100%" height="100%"/></svg><b>Снимок таблицы${VIEW.at?' на '+esc(VIEW.at):''}.</b> <span class="muted">Чтобы увидеть свежие результаты, попросите у администратора новую ссылку.</span> <a href="${location.pathname}">Открыть сайт</a>`;
+ if(VIEW)$('viewBanner').innerHTML=`<svg class="hico sm" aria-hidden="true"><use href="#msLogo" width="100%" height="100%"/></svg><b>Снимок таблицы${VIEW.at?' на '+esc(VIEW.at):''}.</b> <span class="muted">Чтобы увидеть свежие результаты, попросите у администратора новую ссылку.</span> <a href="${location.pathname}">Открыть сайт</a><details class="more" style="margin-top:8px"><summary>Я администратор: продолжить турнир на этом устройстве</summary><form class="lock" id="contForm" style="margin-top:8px">${ADM?'':'<label>Пароль <input id="contPass" type="password"></label>'}<button type="submit">Продолжить здесь</button></form></details>`,$('contForm').onsubmit=e=>{e.preventDefault();if(!ADM&&pwHash(ADMIN.login,$('contPass').value)!==ADMIN.hash){msg('Неверный пароль');return}
+  try{const old=localStorage.getItem(KEY_OFF);if(old){HIST.tour.push({tag:'',s:old});localStorage.setItem(KEY_HIST,JSON.stringify(HIST.tour.slice(-40)))}const o={...O};delete o.at;localStorage.setItem(KEY_OFF,JSON.stringify(o));localStorage.setItem('xmas27-admin',ADMIN.hash);history.replaceState(null,'',location.pathname+location.search);location.reload()}catch(x){msg('Браузер не даёт сохранить данные на этом устройстве')}};
 }
 $('shareBtn').onclick=()=>{
  const snap={...O,at:new Date().toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})};
- const b64=btoa(unescape(encodeURIComponent(JSON.stringify(snap)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
- const url=location.href.split('#')[0]+'#view='+b64;
+ const url=location.href.split('#')[0]+'#v2='+packO(snap);
  $('shareBox').classList.remove('hide');$('shareUrl').value=url;$('shareUrl').select();
  try{navigator.clipboard.writeText(url).then(()=>msg('Ссылка скопирована'),()=>{})}catch(e){}
 };
-$('resetAll').onclick=e=>{if(!isAdmin())return;ask(e.target,'Игроки, формат и турнир вернутся к исходным',()=>{O=freshO();save();renderAll()})};
+$('resetAll').onclick=e=>{if(!isAdmin())return;ask(e.target,'Игроки, формат и турнир вернутся к исходным',()=>{pushH('tour');O=freshO();EDIT=null;SEL=0;save();renderAll()})};
+// the same tournament open in a second tab: take over what was saved there
+addEventListener('storage',e=>{if(e.key===KEY_OFF&&!VIEW){O=loadO();try{HIST.tour=JSON.parse(localStorage.getItem(KEY_HIST))||[]}catch(x){}renderAll()}});
 
 /* ---------- joke ticket shop ---------- */
 $('buyBtn').onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
@@ -937,7 +1064,8 @@ $('buyBtn').onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.
 const WAIT=['Вы 1 437-й в очереди. Перед вами Дед Мороз и три снеговика.','Лист ожидания тоже sold out 🎾','Принято! Позвоним, когда освободится место у сетки (никогда).','Спекулянты предлагают Ground Pass за 3 банки мячей. Не ведитесь.'];
 let wi=0;$('waitBtn').onclick=()=>{msg(WAIT[wi++%WAIT.length]);fireworks(false)};
 const openTab=t=>{const b=document.querySelector(`.tabs button[data-t=${t}]`);if(b)activateTab(b)};
-addEventListener('hashchange',()=>{if(VIEW)return;if(location.hash==='#admin')openTab('live');else renderAll()});
+addEventListener('hashchange',()=>{if(VIEW||/^#(v2|view)=/.test(location.hash)){location.reload();return}
+ if(location.hash==='#admin')openTab('live');else renderAll()});
 function renderLive(){renderAdmin();renderT('tour');renderT('sand')}
 /* ---------- "this is me": my court, partner and opponents ---------- */
 let ME=0;try{ME=+localStorage.getItem('xmas27-me')||0}catch(e){}
@@ -954,6 +1082,7 @@ function renderMe(){
     <div class="me-who"><div><span class="muted">Партнёр</span><div class="who">${avatar(partner)}<b>${esc(short(partner.name))}</b></div></div>
     <div><span class="muted">Соперники</span><div class="who">${avatar(bm[opp[0]])}${avatar(bm[opp[1]])}<b>${esc(short(bm[opp[0]].name))} и ${esc(short(bm[opp[1]].name))}</b></div></div></div>
     <div class="me-pts"><small>Место / очки</small><b>${T.rounds.some(x=>x.done)?`${place} · ${pts}`:'–'}</b></div></div>`}
+  else h=`<p class="muted" style="margin:10px 0 0">Раунд ${ri}: ты не играешь.</p>`;
  }else if(me)h=`<p class="muted" style="margin:10px 0 0">Турнир ещё не начат. Здесь появятся твой корт, партнёр и соперники.</p>`;
  $('meInfo').innerHTML=h;
  document.querySelectorAll('[data-pid]').forEach(e=>e.classList.toggle('me',+e.dataset.pid===ME));
@@ -970,7 +1099,7 @@ function simulateOnce(players,C){
 }
 function runMany(C,N){
  const acc={};S.players.forEach(p=>acc[p.pid]={p,pts:0,place:0,win:0,top3:0});
- const byR=[...S.players].sort((a,b)=>R(b)-R(a)),top1=byR[0].pid,top4=new Set(byR.slice(0,4).map(p=>p.pid));
+ const byR=S.players.filter(p=>!p.out).sort((a,b)=>R(b)-R(a)),top1=byR[0].pid,top4=new Set(byR.slice(0,4).map(p=>p.pid));
  let ex=null,favWin=0,top4Win=0,units=0,nm=0,upset=0;
  for(let i=0;i<N;i++){const res=simulateOnce(S.players,C);if(!i)ex=res;
   res.st.forEach((x,k)=>{const a=acc[x.p.pid];a.pts+=x.pts;a.place+=k+1;if(k===0)a.win++;if(k<3)a.top3++});
@@ -1055,7 +1184,9 @@ function renderRules(){
  card('Подготовка',`<p style="margin:0">На вкладке «Симуляция» можно разыграть турнир заранее: вводить счёт руками или жать 🎲, а сайт сам подберёт корты и пары по этим правилам. Настройки там можно менять как угодно — это никак не влияет на официальный формат, описанный здесь.</p>`);
 }
 
-function renderAll(){renderSettings();renderOfficial();renderPlayers();renderLive();renderRules();renderMe()}
+function renderAll(keepPlayers){
+ if(S.sand&&!fits(S.sand))S.sand=null;
+ [renderSettings,renderOfficial,keepPlayers===true?()=>{}:renderPlayers,renderAdmin,()=>renderT('tour'),()=>renderT('sand'),renderRules,renderMe].forEach(f=>{try{f()}catch(e){console.error('render',e)}})}
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();openTab(a.dataset.go);scrollTo({top:document.querySelector('main').getBoundingClientRect().top+scrollY-8,behavior:'smooth'})});
 renderAll();
 window._tabsReady=1;
