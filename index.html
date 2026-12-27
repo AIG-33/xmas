@@ -176,6 +176,7 @@ ol.rules li::marker{color:var(--ball);font-weight:800}
 .pb input{width:100%;margin-bottom:4px}.elo input{width:72px;padding:3px 6px;font-size:14px}
 /* ---------- results by system ---------- */
 .tabs .xs{display:none}
+.rs-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.rs-h button{flex:none}
 .sysb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sysb button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);color:var(--ink);border:1px solid var(--line);box-shadow:none;min-height:58px}.sysb button.on{background:linear-gradient(180deg,#efff8a,#c6e620);color:#10301f;border-color:transparent}
 .sysb i{font-style:normal;font-size:22px}.sysb b{display:block;font-size:14px;line-height:1.25}.sysb small{display:block;font-size:12.5px;font-weight:600;opacity:.85}
@@ -284,7 +285,7 @@ tr.me td{background:rgba(223,255,63,.14)}
 .ch-st{display:flex;flex-wrap:wrap;gap:10px 28px;margin:18px 0 6px}.ch-st b{display:block;font:400 28px/1.1 'Dela Gothic One',Manrope,sans-serif;color:var(--ball);white-space:nowrap}.ch-st small{font-size:13px;opacity:.85}
 .ch-b{margin:8px 0 0;font-size:14px;opacity:.85}.ch-pd{display:flex;flex-wrap:wrap;gap:10px 24px;margin:16px 0}.ch-pd>span{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}.ch-pd .av{width:42px;height:42px;flex:none}.ch-pd small{display:block;font-weight:500;opacity:.8}
 @media(max-width:700px){.champ{display:flex;flex-direction:column;align-items:center;gap:0;padding:18px 14px 20px;text-align:center}.ch-tx{display:contents}.ch-k,.ch-n{order:-1}.ch-n{margin:6px 0 14px;font-size:34px}.ch-n br{display:none}.ch-ph{width:100%;margin-bottom:34px}.champ .ch-img{aspect-ratio:1/1}.ch-st,.ch-pd{justify-content:center}.ch-cup{right:10px;bottom:-26px;width:72px;height:72px;font-size:38px}.ch-st{gap:12px 22px}}
-body:has(#t-next28:not(.hide)) #buyBtn{display:none}
+body:has(#t-results:not(.hide)) #buyBtn{display:none}
 .n28{position:relative;color:#ffb45a!important}.tabs .n28.on{background:linear-gradient(180deg,#ffc069,#ff8f1a);color:#2b1400!important;box-shadow:0 0 24px rgba(255,154,31,.5)}
 .n28 em{font:800 10px/1 Manrope,sans-serif;padding:3px 6px;border-radius:99px;background:#ff4b5c;color:#fff}
 .ban28{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 18px;margin:0 0 14px;border-radius:18px;border:1px solid #ffb45a;background:linear-gradient(100deg,#ff8f1a,#ffb347 60%,#ffd27a);color:#2b1400;box-shadow:0 8px 30px rgba(255,154,31,.3)}
@@ -473,7 +474,7 @@ a{color:var(--ball)}
 
 <!-- ================= SIMULATION ================= -->
 <section id="t-results" class="hide">
-  <div class="card"><h2>Кто победил, если считать иначе</h2>
+  <div class="card"><div class="rs-h"><h2>Кто победил, если считать иначе</h2><button type="button" class="sec" id="resLink">🔗 Поделиться</button></div>
    <p class="muted" style="margin:0 0 14px;font-size:14px">Официальный зачёт один: сумма очков. Остальное для интереса: те же матчи, другой способ подсчёта. Нажимай на систему и смотри, как меняются места.</p>
    <div class="sysb" id="sysTabs" role="group" aria-label="Системы подсчёта"></div>
    <div id="sysBox"></div></div>
@@ -602,7 +603,7 @@ a{color:var(--ball)}
   </nav>
   <p class="muted">🍊 Mandarin Slam 2027 · ТК «Матчпоинт», Минск · 15:00–17:30 · рейтинги ligatennisa.com</p>
 </footer>
-<button type="button" id="buyBtn" class="buy noprint">🎟 Tickets 2028<small>coming soon</small></button>
+<button type="button" id="buyBtn" class="buy noprint">🏅 Результаты<small>Mandarin Slam 2027</small></button>
 <script>
 /* ---------- festive effects: snow + falling tennis balls, intro, fireworks ---------- */
 const FX={reduce:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),snowOn:true};
@@ -649,7 +650,7 @@ try{(()=>{
  btn.onclick=()=>{FX.snowOn=!FX.snowOn;try{localStorage.setItem('xmas-snow',FX.snowOn?'on':'off')}catch(e){}paint()};
 })()}catch(e){}
 // cinematic intro, once per visit
-(()=>{const el=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('xmas-intro')==='1'}catch(e){}
+(()=>{const el=document.getElementById('intro');let seen=false;try{seen=sessionStorage.getItem('xmas-intro')==='1'}catch(e){}if(/^#(players|tournament|results|rules|simulation|2028)$/i.test(location.hash))seen=true;
  const done=()=>{el.classList.add('out');try{sessionStorage.setItem('xmas-intro','1')}catch(e){}setTimeout(()=>el.remove(),1200)};
  if(seen||FX.reduce){el.remove();return}
  document.getElementById('skipIntro').onclick=done;el.onclick=done;setTimeout(done,3300);
@@ -801,7 +802,12 @@ function expUnits(C){return C.format==='tgames'?C.match/C.minPerGame:C.match*60/
 const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
 
 /* ---------- tabs ---------- */
+// every tab has its own address (…/xmas/#results), so a link opens exactly that tab
+const HASH={players:'players',live:'tournament',results:'results',rules:'rules',sim:'simulation',next28:'2028'};
+const hashTab=()=>{const h=location.hash.slice(1).toLowerCase();return h==='admin'?'live':Object.keys(HASH).find(k=>HASH[k]===h)};
+let hashOn=false;
 function activateTab(b){
+ if(hashOn&&!VIEW&&hashTab()!==b.dataset.t)try{history.pushState(null,'','#'+HASH[b.dataset.t])}catch(e){}
  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
  ['players','live','results','sim','rules','next28','tickets'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
  renderAll();
@@ -1144,8 +1150,8 @@ function renderChamp(T){const top=standings(O.players,T.rounds).slice(0,3),c=top
  <div class="ch-st">${st(c.pts,'очков')}${st(sg(c.diff),'разница')}${st(w+' из '+n,'побед')}${best&&best.x>best.y?st(best.x+':'+best.y,'лучший матч'):''}</div>
  ${best&&best.x>best.y&&mate?`<p class="ch-b">Лучший матч: раунд ${best.r}, в паре с игроком ${esc(mate.name.split(' ').reverse().join(' '))}</p>`:''}
  <div class="ch-pd">${top.slice(1).map((x,i)=>`<span>${['🥈','🥉'][i]} ${avatar(x.p,'',96)}<span>${esc(x.p.name.split(' ').reverse().join(' '))}<small>${x.pts} очк.</small></span></span>`).join('')}</div>
- <button type="button" class="ch-go" data-go="live">Все результаты →</button></div>`;
- if(renderChamp.h===html)return;renderChamp.h=html;$('champ').innerHTML=html;$('champ').querySelector('.ch-go').onclick=()=>{openTab('live');$('t-live').scrollIntoView({behavior:'smooth'})};
+ <button type="button" class="ch-go">Все результаты →</button></div>`;
+ if(renderChamp.h===html)return;renderChamp.h=html;$('champ').innerHTML=html;$('champ').querySelector('.ch-go').onclick=()=>openTab('results');
  bigPhoto($('champ').querySelector('img.ch-img'),p)}
 const isFin=key=>{const T=getT(key);return!!T&&T.rounds.length>=TC(key).total&&T.rounds[T.rounds.length-1].done};
 function renderStand(key){const v=TV[key],T=getT(key),rounds=T?T.rounds:[];$(v.stand).innerHTML=standTable(rounds);
@@ -1187,7 +1193,10 @@ $('resetAll').onclick=e=>{if(!isAdmin())return;ask(e.target,'Игроки, фо�
 addEventListener('storage',e=>{if(e.key===KEY_OFF&&!VIEW){O=loadO();try{HIST.tour=JSON.parse(localStorage.getItem(KEY_HIST))||[]}catch(x){}renderAll()}});
 
 /* ---------- joke ticket shop ---------- */
-$('buyBtn').onclick=()=>{openTab('next28');scrollTo({top:document.querySelector('main').getBoundingClientRect().top+scrollY-8,behavior:'smooth'})};
+$('resLink').onclick=async()=>{const url=location.href.split('#')[0]+'#results';
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:'Mandarin Slam 2027: результаты',url});return}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);msg('Ссылка на результаты скопирована')}catch(e){msg(url)}};
+$('buyBtn').onclick=()=>{openTab('results');scrollTo({top:document.querySelector('main').getBoundingClientRect().top+scrollY-8,behavior:'smooth'})};
 $('sold27').onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
  ['players','live','results','sim','rules','next28'].forEach(t=>$('t-'+t).classList.add('hide'));const t=$('t-tickets');t.classList.remove('hide');
  t.querySelectorAll('.tk').forEach(e=>{e.classList.remove('go');void e.offsetWidth;e.classList.add('go')});
@@ -1196,7 +1205,7 @@ const WAIT=['Вы 1 437-й в очереди. Перед вами Дед Мор�
 let wi=0;$('waitBtn').onclick=()=>{msg(WAIT[wi++%WAIT.length]);fireworks(false)};
 const openTab=t=>{const b=document.querySelector(`.tabs button[data-t=${t}]`);if(b)activateTab(b)};
 addEventListener('hashchange',()=>{if(VIEW||/^#(v2|view)=/.test(location.hash)){location.reload();return}
- if(location.hash==='#2028')openTab('next28');else if(location.hash==='#admin')openTab('live');else renderAll()});
+ const t=hashTab();if(t)openTab(t);else if(!location.hash){hashOn=false;openTab(PUBLISHED?'live':'players');hashOn=true}else renderAll()});
 function renderLive(){renderAdmin();renderT('tour');renderT('sand')}
 /* ---------- "this is me": my court, partner and opponents ---------- */
 let ME=0;try{ME=+localStorage.getItem('xmas27-me')||0}catch(e){}
@@ -1321,8 +1330,12 @@ function renderAll(keepPlayers){
  [renderSettings,renderOfficial,keepPlayers===true?()=>{}:renderPlayers,renderAdmin,()=>renderT('tour'),()=>renderT('sand'),renderRules,renderMe,renderResults].forEach(f=>{try{f()}catch(e){console.error('render',e)}})}
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();openTab(a.dataset.go);scrollTo({top:document.querySelector('main').getBoundingClientRect().top+scrollY-8,behavior:'smooth'})});
 renderAll();
-window._tabsReady=1;
-if(location.hash==='#2028'&&!VIEW)openTab('next28');else if(location.hash==='#admin'||VIEW||isAdmin()||PUBLISHED)openTab('live');
+{const t=!VIEW&&hashTab();
+ if(t){window._tabsReady=1;const go=()=>scrollTo({top:document.querySelector('main').getBoundingClientRect().top+scrollY-(innerWidth>600?8:0),behavior:'auto'});openTab(t);go();
+  // fonts and pictures may move the page while it loads: stay at the tab until the visitor scrolls himself
+  let moved=false;['wheel','touchstart','keydown','pointerdown'].forEach(e=>addEventListener(e,()=>moved=true,{once:true,passive:true}));addEventListener('load',()=>{if(!moved)go();setTimeout(()=>{if(!moved)go()},600)})}
+ else if(VIEW||isAdmin()||PUBLISHED)openTab('live');
+ window._tabsReady=1;hashOn=true}
 </script>
 </body>
 </html>
