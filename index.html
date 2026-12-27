@@ -17,7 +17,7 @@ body{margin:0;font:15px/1.5 Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;background:repeating-linear-gradient(90deg,#fff 0 1px,transparent 1px 120px),repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 120px)}
 #snow,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #snow{z-index:0}#fx{z-index:50}
-header,main{position:relative;z-index:1}
+header,main{position:relative;z-index:1}main{z-index:2}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- hero ---------- */
 header{padding:96px 16px 28px;text-align:center;overflow:hidden}
@@ -174,6 +174,16 @@ ol.rules li::marker{color:var(--ball);font-weight:800}
 .elo span{padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.08);font-size:13px}
 .elo span:first-child{background:rgba(223,255,63,.14);color:var(--ball)}
 .pb input{width:100%;margin-bottom:4px}.elo input{width:72px;padding:3px 6px;font-size:14px}
+/* ---------- results by system ---------- */
+.tabs .xs{display:none}
+.sysb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sysb button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);color:var(--ink);border:1px solid var(--line);box-shadow:none;min-height:58px}.sysb button.on{background:linear-gradient(180deg,#efff8a,#c6e620);color:#10301f;border-color:transparent}
+.sysb i{font-style:normal;font-size:22px}.sysb b{display:block;font-size:14px;line-height:1.25}.sysb small{display:block;font-size:12.5px;font-weight:600;opacity:.85}
+.sys-d{margin:16px 0 0;font-size:15px;max-width:75ch}.sys{margin-top:12px}.sys small{display:block;font-size:12px;color:var(--muted)}
+.mx{overflow-x:auto;margin-top:12px}.mx .c{text-align:center}.mx th i{font-style:normal;font-size:18px;display:block}.mx th span{font-size:11px;line-height:1.2;display:block}.mx td{white-space:nowrap}.pl{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:800;color:#2b1400}.p1{background:#ffc94d}.p2{background:#d5dde0}.p3{background:#dd9a62}
+@media(max-width:600px){.tabs .lg{display:none}.tabs .xs{display:inline}.tabs button{min-width:0}.tabs button span{white-space:nowrap}.sysb{grid-template-columns:1fr 1fr;gap:6px}.sysb button{padding:8px 9px;gap:7px}.sysb i{font-size:18px}.sysb b{font-size:13px}.mx th:first-child,.mx td:first-child{position:sticky;left:0;background:#17503a;z-index:1}.mx .av{display:none}.mx th span{display:none}.mx th.c:nth-child(2){font-size:11px}.mx th,.mx td{padding:5px 4px}}
+@media(max-width:385px){.tabs{gap:1px;padding-left:4px;padding-right:4px}.tabs button{padding-left:0;padding-right:0}.tabs button>span{font-size:9.6px;letter-spacing:-.2px}}
+.sys th:first-child{width:44px}
 /* ---------- video ---------- */
 .vid{display:flex;align-items:center;gap:16px;margin:0 0 14px;padding:14px 18px;border-radius:20px;color:#fff;text-decoration:none;background:linear-gradient(100deg,rgba(255,75,92,.34),rgba(0,28,19,.72) 65%);border:1px solid rgba(255,110,120,.7)}.vid:hover{border-color:#fff}
 .vid-p{width:54px;height:54px;flex:none;border-radius:50%;background:#ff4b5c;display:grid;place-items:center;box-shadow:0 6px 20px rgba(255,75,92,.45)}.vid-p:after{content:"";margin-left:5px;border:solid transparent;border-width:11px 0 11px 18px;border-left-color:#fff}
@@ -355,6 +365,7 @@ a{color:var(--ball)}
   <a class="brand" href="#" data-go="players" aria-label="Mandarin Slam 2027 — на главную"><svg class="bico" aria-hidden="true"><use href="#msLogo" width="100%" height="100%"/></svg><span>Mandarin<br>Slam 2027</span></a>
   <button data-t="players" class="on"><i>👥</i><span>Игроки</span></button>
   <button data-t="live"><i>🏆</i><span>Турнир</span></button>
+  <button data-t="results"><i>🏅</i><span><span class="lg">Результаты</span><span class="xs">Итоги</span></span></button>
   <button data-t="rules"><i>📜</i><span>Правила</span></button>
   <button data-t="sim"><i>🎲</i><span>Симуляция</span></button>
   <button data-t="next28" class="n28"><i>🍊</i><span>Слэм 2028</span><em>скоро</em></button>
@@ -461,6 +472,13 @@ a{color:var(--ball)}
 </section>
 
 <!-- ================= SIMULATION ================= -->
+<section id="t-results" class="hide">
+  <div class="card"><h2>Кто победил, если считать иначе</h2>
+   <p class="muted" style="margin:0 0 14px;font-size:14px">Официальный зачёт один: сумма очков. Остальное для интереса: те же матчи, другой способ подсчёта. Нажимай на систему и смотри, как меняются места.</p>
+   <div class="sysb" id="sysTabs" role="group" aria-label="Системы подсчёта"></div>
+   <div id="sysBox"></div></div>
+</section>
+
 <section id="t-sim" class="hide">
   <div class="card">
     <h2>Условия симуляции</h2>
@@ -580,7 +598,7 @@ a{color:var(--ball)}
 <footer class="foot">
   <div class="fbrand"><svg class="fico" role="img" aria-label="Mandarin Slam 2027"><use href="#msLogo" width="100%" height="100%"/></svg><div class="wm">MANDARIN<b>SLAM 2027</b></div></div>
   <nav class="flinks" aria-label="Разделы">
-    <a href="#" data-go="players">👥 Игроки</a><span>→</span><a href="#" data-go="live">🏆 Турнир</a><span>→</span><a href="#" data-go="rules">📜 Правила</a><span>→</span><a href="#" data-go="next28" class="f28">🍊 Слэм 2028</a><span>→</span><a href="#" data-go="sim">🎲 Симуляция</a>
+    <a href="#" data-go="players">👥 Игроки</a><span>→</span><a href="#" data-go="live">🏆 Турнир</a><span>→</span><a href="#" data-go="results">🏅 Результаты</a><span>→</span><a href="#" data-go="rules">📜 Правила</a><span>→</span><a href="#" data-go="next28" class="f28">🍊 Слэм 2028</a><span>→</span><a href="#" data-go="sim">🎲 Симуляция</a>
   </nav>
   <p class="muted">🍊 Mandarin Slam 2027 · ТК «Матчпоинт», Минск · 15:00–17:30 · рейтинги ligatennisa.com</p>
 </footer>
@@ -785,9 +803,9 @@ const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%10
 /* ---------- tabs ---------- */
 function activateTab(b){
  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
- ['players','live','sim','rules','next28','tickets'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
+ ['players','live','results','sim','rules','next28','tickets'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));
  renderAll();
- if(window._tabsReady){const y=document.querySelector('main').getBoundingClientRect().top+scrollY-(innerWidth>600?8:0);if(scrollY>y)scrollTo({top:y,behavior:innerWidth>600?'smooth':'auto'})}
+ if(window._tabsReady){const y=document.querySelector('main').getBoundingClientRect().top+scrollY-(innerWidth>600?8:0);if(scrollY>y||y-scrollY>innerHeight*.35)scrollTo({top:y,behavior:innerWidth>600?'smooth':'auto'})}
 }
 // a finger tap counts even while the page is still gliding after a swipe (there the browser would only stop the scroll)
 document.querySelectorAll('.tabs button').forEach(b=>{
@@ -1091,6 +1109,33 @@ function meStats(p,T){const st=standings(O.players,T.rounds.filter(r=>r.done)),i
  <div class="ch-tx"><div class="ch-k">${k}</div><h3 class="ch-n">${esc(f.join(' '))} ${esc(last)}</h3>${p.nick?`<div class="ch-nick"><span class="nick big">«${esc(p.nick)}»</span></div>`:''}</div>
  <div class="ch-st">${s(g.length,'матчей')}${s(w+' из '+g.length,'побед')}${s(c.pts,'очков')}${s(d(c.diff),'разница')}${s((g.reduce((a,q)=>a+q.x,0)/g.length).toFixed(1).replace('.',','),'очков за матч')}${best.x>best.y?s(best.x+':'+best.y,'лучший матч'):''}</div></div>
  <div class="mg" role="list" aria-label="Все матчи по раундам">${g.map(q=>`<div role="listitem" class="mg-r ${q.x>q.y?'w':q.x<q.y?'l':''}"><span class="mg-n">Р${q.r}<small>корт ${q.court}</small></span><span class="mg-t">в паре: <b>${sh(q.mate)}</b><small>против: ${q.opp.map(o=>sh(o).replace(/ /g,'&nbsp;')).join(', ')}</small></span><span class="mg-s">${q.x}:${q.y}<small>${q.x>q.y?'победа':q.x<q.y?'поражение':'ничья'} ${d(q.x-q.y)}</small></span></div>`).join('')}</div>`}
+/* ---------- results: different scoring systems over the same matches ---------- */
+const num=(v,d=1)=>v.toFixed(d).replace('.',',').replace('-','−'),sgn=(v,d=0)=>(v>0?'+':'')+num(v,d),cK=(c,K)=>1+(K-c)*.1,sumOf=(g,f)=>g.reduce((a,q)=>a+f(q),0),won=q=>q.x>q.y,byCourt=g=>{const c={};g.forEach(q=>c[q.court]=(c[q.court]||0)+1);return Object.keys(c).sort().map(k=>`К${k}×${c[k]}`).join(' ')};
+const SYS=[
+ {id:'pts',i:'🎯',n:'Сумма очков',u:'очков',off:1,d:()=>'Официальная система. Складываем все очки, которые набрала твоя пара за все раунды. Важно каждое очко, даже в проигранном матче.',v:(g,c)=>c.pts,f:v=>v,t:g=>`в среднем ${num(sumOf(g,q=>q.x)/g.length)} за матч`},
+ {id:'wins',i:'✌️',n:'Победы',u:'побед',d:()=>'Считаем только выигранные матчи. С каким счётом, неважно: 26:10 и 16:15 стоят одинаково.',v:g=>g.filter(won).length,f:v=>v,t:(g,c)=>`${g.filter(won).length} из ${g.length}, по очкам: ${c.pts}`},
+ {id:'diff',i:'⚖️',n:'Разница',u:'разница',d:()=>'Набранные очки минус пропущенные. Награждает тех, кто выигрывает крупно, а проигрывает в упор.',v:(g,c)=>c.diff,f:v=>sgn(v),t:g=>`${sumOf(g,q=>q.x)} набрано, ${sumOf(g,q=>q.y)} пропущено`},
+ {id:'court',i:'🏔',n:'Сложность корта',u:'очков с коэффициентом',d:K=>`Очки за матч умножаются на коэффициент корта: ${Array.from({length:K},(_,i)=>`корт ${i+1} ×${num(cK(i+1,K))}`).join(', ')}. Чем чаще играл наверху, тем дороже твои очки.`,v:(g,c,K)=>sumOf(g,q=>q.x*cK(q.court,K)),f:v=>num(v),t:g=>byCourt(g)},
+ {id:'wval',i:'👑',n:'Цена победы',u:'баллов',d:K=>`Баллы только за победы, и чем выше корт, тем больше: ${Array.from({length:K},(_,i)=>`корт ${i+1} — ${K-i}`).join(', ')}. Поражение — 0.`,v:(g,c,K)=>sumOf(g,q=>won(q)?K+1-q.court:0),f:v=>v,t:g=>{const w=g.filter(won);return w.length?'победы: '+byCourt(w):'без побед'}},
+ {id:'elo',i:'🚀',n:'Против рейтинга',u:'побед сверх ожидания',d:()=>'По парному Эло считаем, сколько побед от игрока ждали с его партнёрами и соперниками, и сравниваем с тем, сколько он взял. Выигрывает тот, кто сильнее всех превзошёл свой рейтинг.',v:g=>sumOf(g,q=>(won(q)?1:q.x===q.y?.5:0)-q.e),f:v=>sgn(v,2),t:g=>`ждали ${num(sumOf(g,q=>q.e))}, взял ${g.filter(won).length}`},
+ {id:'trim',i:'✂️',n:'Без крайностей',u:'очков без двух матчей',d:()=>'Убираем у каждого самый удачный и самый неудачный матч по очкам и складываем остальные. Одна разгромная победа или один провал не решают. Показывает стабильность.',v:g=>{const x=g.map(q=>q.x);return x.length>2?sumOf(x,q=>q)-Math.max(...x)-Math.min(...x):sumOf(x,q=>q)},f:v=>v,t:g=>{const x=g.map(q=>q.x);return x.length>2?`убраны ${Math.max(...x)} и ${Math.min(...x)}`:''}},
+ {id:'last',i:'🪜',n:'Финиш на лестнице',u:'финиш',d:()=>'Важно только, где ты закончил: выше корт последнего раунда — выше место, победители корта впереди проигравших. Внутри пары решает сумма очков.',v:(g,c,K)=>{const q=g[g.length-1];return 2*(K-q.court)+(won(q)?1:0)},f:(v,g)=>'корт '+g[g.length-1].court,t:g=>{const q=g[g.length-1];return `раунд ${q.r}: ${q.x}:${q.y}, ${won(q)?'победа':'поражение'}`}}];
+function sysTables(T){const bm=byIdMap(),K=T.C.courts||4,R=id=>bm[id]?bm[id].d:1300,rows=standings(O.players,T.rounds).map((c,o)=>({c,p:c.p,o:o+1,g:gamesOf(c.p.pid,T).map(q=>({...q,e:1/(1+10**(((R(q.opp[0])+R(q.opp[1]))-(R(c.p.pid)+R(q.mate)))/800))}))})).filter(r=>r.g.length);
+ return SYS.map(z=>({z,K,list:rows.map(r=>({...r,v:Math.round(z.v(r.g,r.c,K)*1e6)/1e6})).sort((a,b)=>b.v-a.v||a.o-b.o)}))}
+let SY='pts';
+function renderResults(){const T=O.tour,ok=T&&T.rounds.some(r=>r.matches.some(m=>m.sa!=null&&m.sb!=null));let tabs='',h='<p class="muted">Результаты появятся после первых матчей.</p>';
+ if(ok){const S8=sysTables(T);
+  tabs=S8.map(({z,list})=>`<button type="button" data-sys="${z.id}" aria-pressed="${SY===z.id}" class="${SY===z.id?'on':''}"><i>${z.i}</i><span><b>${z.n}</b><small>🥇 ${esc(short(list[0].p.name))}</small></span></button>`).join('')+`<button type="button" data-sys="all" aria-pressed="${SY==='all'}" class="all${SY==='all'?' on':''}"><i>📊</i><span><b>Сводка</b><small>все места рядом</small></span></button>`;
+  if(SY==='all'){const pl={};S8.forEach(({list},j)=>list.forEach((r,i)=>(pl[r.p.pid]=pl[r.p.pid]||{p:r.p,a:[]}).a[j]=i+1));const L=Object.values(pl).map(x=>({...x,m:x.a.reduce((q,w)=>q+w,0)/x.a.length,g:x.a.filter(q=>q===1).length})).sort((a,b)=>a.m-b.m||a.a[0]-b.a[0]);
+   h=`<p class="sys-d">Место каждого игрока во всех ${SYS.length} системах. Порядок по среднему месту: наверху тот, кто хорош при любом подсчёте.</p><div class="mx"><table><thead><tr><th>Игрок</th><th class="c">Среднее</th>${SYS.map(z=>`<th class="c" title="${z.n}"><i>${z.i}</i><span>${z.n}</span></th>`).join('')}</tr></thead><tbody>${L.map(x=>`<tr data-pid="${x.p.pid}"${x.p.pid===ME?' class="me"':''}><td><div class="who sm2">${avatar(x.p)}<b>${esc(short(x.p.name))}</b></div></td><td class="c"><b>${num(x.m)}</b></td>${x.a.map(v=>`<td class="c"><span class="${v<4?'pl p'+v:''}">${v}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+  else{const {z,K,list}=S8.find(x=>x.z.id===SY),w=list[0],[last,...f]=w.p.name.split(' '),fin=isFin('tour');
+   h=`<p class="sys-d">${z.d(K)}</p><div class="champ mini gold"><div class="ch-ph">${avatar(w.p,'ch-img',640)}</div><div class="ch-tx"><div class="ch-k">${z.off?(fin?'🏆 Чемпион Mandarin Slam 2027':'Сейчас первый'):`🥇 ${fin?'Победил бы':'Был бы первым'} по системе «${z.n}»`}</div><h3 class="ch-n">${esc(f.join(' '))} ${esc(last)}</h3>${w.p.nick?`<div class="ch-nick"><span class="nick big">«${esc(w.p.nick)}»</span></div>`:''}</div>
+   <div class="ch-st"><div><b>${z.f(w.v,w.g)}</b><small>${z.u}</small></div><div><b>${w.o}</b><small>место официально</small></div></div></div>
+   <table class="st sys"><thead><tr><th>#</th><th>Игрок</th><th class="n">${z.off?'Очки':'Итог'}</th>${z.off?'':'<th class="n">Офиц. место</th>'}</tr></thead><tbody>${list.map((r,i)=>{const d=r.o-i-1;return `<tr data-pid="${r.p.pid}"${r.p.pid===ME?' class="me"':''}><td>${['🥇','🥈','🥉'][i]||i+1}</td><td><div class="who sm2">${avatar(r.p)}<div>${esc(short(r.p.name))}<small>${z.t(r.g,r.c)}</small></div></div></td><td class="n"><b>${z.f(r.v,r.g)}</b></td>${z.off?'':`<td class="n">${r.o}${d?` <span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`:' <span class="muted">=</span>'}</td>`}</tr>`}).join('')}</tbody></table>
+   <p class="muted" style="font-size:13px;margin:10px 0 0">При равенстве выше тот, кто выше в официальной таблице.${z.off?'':' Стрелка показывает, на сколько мест игрок поднялся или опустился по сравнению с ней.'}</p>`}}
+ if(renderResults.h===tabs+h)return;renderResults.h=tabs+h;$('sysTabs').innerHTML=tabs;$('sysBox').innerHTML=h;
+ $('sysTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{SY=b.dataset.sys;renderResults();const n=$('sysTabs').querySelector('.on');n&&n.focus({preventScroll:true})});
+ if(ok&&SY!=='all')bigPhoto($('sysBox').querySelector('img.ch-img'),sysTables(T).find(x=>x.z.id===SY).list[0].p)}
 function renderChamp(T){const top=standings(O.players,T.rounds).slice(0,3),c=top[0],p=c.p;let w=0,n=0,best=null;
  T.rounds.forEach((r,i)=>r.matches.forEach(m=>{const A=m.a.includes(p.pid),B=m.b.includes(p.pid);if(!A&&!B||m.sa==null||m.sb==null)return;const x=A?m.sa:m.sb,y=A?m.sb:m.sa;n++;if(x>y)w++;if(!best||x-y>best.x-best.y)best={x,y,r:i+1,mate:(A?m.a:m.b).find(q=>q!==p.pid)}}));
  const [last,...f]=p.name.split(' '),mate=best&&O.players.find(q=>q.pid===best.mate),sg=v=>(v>0?'+':'')+v,st=(v,t)=>`<div><b>${v}</b><small>${t}</small></div>`;
@@ -1144,7 +1189,7 @@ addEventListener('storage',e=>{if(e.key===KEY_OFF&&!VIEW){O=loadO();try{HIST.tou
 /* ---------- joke ticket shop ---------- */
 $('buyBtn').onclick=()=>{openTab('next28');scrollTo({top:document.querySelector('main').getBoundingClientRect().top+scrollY-8,behavior:'smooth'})};
 $('sold27').onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));
- ['players','live','sim','rules','next28'].forEach(t=>$('t-'+t).classList.add('hide'));const t=$('t-tickets');t.classList.remove('hide');
+ ['players','live','results','sim','rules','next28'].forEach(t=>$('t-'+t).classList.add('hide'));const t=$('t-tickets');t.classList.remove('hide');
  t.querySelectorAll('.tk').forEach(e=>{e.classList.remove('go');void e.offsetWidth;e.classList.add('go')});
  t.scrollIntoView({behavior:'smooth',block:'start'})};
 const WAIT=['Вы 1 437-й в очереди. Перед вами Дед Мороз и три снеговика.','Лист ожидания тоже sold out 🎾','Принято! Позвоним, когда освободится место у сетки (никогда).','Спекулянты предлагают Ground Pass за 3 банки мячей. Не ведитесь.'];
@@ -1273,7 +1318,7 @@ function renderRules(){
 
 function renderAll(keepPlayers){
  if(S.sand&&!fits(S.sand))S.sand=null;
- [renderSettings,renderOfficial,keepPlayers===true?()=>{}:renderPlayers,renderAdmin,()=>renderT('tour'),()=>renderT('sand'),renderRules,renderMe].forEach(f=>{try{f()}catch(e){console.error('render',e)}})}
+ [renderSettings,renderOfficial,keepPlayers===true?()=>{}:renderPlayers,renderAdmin,()=>renderT('tour'),()=>renderT('sand'),renderRules,renderMe,renderResults].forEach(f=>{try{f()}catch(e){console.error('render',e)}})}
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();openTab(a.dataset.go);scrollTo({top:document.querySelector('main').getBoundingClientRect().top+scrollY-8,behavior:'smooth'})});
 renderAll();
 window._tabsReady=1;
