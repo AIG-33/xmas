@@ -181,10 +181,15 @@ ol.rules li::marker{color:var(--ball);font-weight:800}
 .sysb button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.22);color:var(--ink);border:1px solid var(--line);box-shadow:none;min-height:58px}.sysb button.on{background:linear-gradient(180deg,#efff8a,#c6e620);color:#10301f;border-color:transparent}
 .sysb i{font-style:normal;font-size:22px}.sysb b{display:block;font-size:14px;line-height:1.25}.sysb small{display:block;font-size:12.5px;font-weight:600;opacity:.85}
 .sys-d{margin:16px 0 0;font-size:15px;max-width:75ch}.sys{margin-top:12px}.sys small{display:block;font-size:12px;color:var(--muted)}
+.sysb .wantgo{grid-column:1/-1;border-color:#ffc94d;background:linear-gradient(100deg,rgba(255,190,60,.3),rgba(0,0,0,.22))}
+.want{border-color:#ffc94d;scroll-margin-top:80px}.want-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;color:var(--ink)}.want-l select{flex:1;min-width:190px;max-width:320px}
+.want .ch-cup{right:-10px;bottom:-10px;width:54px;height:54px;font-size:28px}.want-d{display:flex;gap:12px;align-items:flex-start;margin:18px 0 12px;font-size:16px;max-width:75ch}.want-d span{flex:none;width:36px;font-size:28px;line-height:1.1}
+.want-t{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-width:560px}.want-t li{display:grid;grid-template-columns:28px auto 1fr auto;gap:10px;align-items:center;padding:6px 12px;border-radius:12px;background:rgba(0,0,0,.2)}.want-t li.w{background:rgba(255,190,60,.2);color:#ffd766}.want-t .av{width:30px;height:30px}.want-t i{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
 .mx{overflow-x:auto;margin-top:12px}.mx .c{text-align:center}.mx th i{font-style:normal;font-size:18px;display:block}.mx th span{font-size:11px;line-height:1.2;display:block}.mx td{white-space:nowrap}.pl{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:800;color:#2b1400}.p1{background:#ffc94d}.p2{background:#d5dde0}.p3{background:#dd9a62}
 @media(max-width:600px){.tabs .lg{display:none}.tabs .xs{display:inline}.tabs button{min-width:0}.tabs button span{white-space:nowrap}.sysb{grid-template-columns:1fr 1fr;gap:6px}.sysb button{padding:8px 9px;gap:7px}.sysb i{font-size:18px}.sysb b{font-size:13px}.mx th:first-child,.mx td:first-child{position:sticky;left:0;background:#17503a;z-index:1}.mx .av{display:none}.mx th span{display:none}.mx th.c:nth-child(2){font-size:11px}.mx th,.mx td{padding:5px 4px}}
 @media(max-width:385px){.tabs{gap:1px;padding-left:4px;padding-right:4px}.tabs button{padding-left:0;padding-right:0}.tabs button>span{font-size:9.6px;letter-spacing:-.2px}}
 .sys th:first-child{width:44px}
+.tabs button[hidden]{display:none}
 /* ---------- video ---------- */
 .vid{display:flex;align-items:center;gap:16px;margin:0 0 14px;padding:14px 18px;border-radius:20px;color:#fff;text-decoration:none;background:linear-gradient(100deg,rgba(255,75,92,.34),rgba(0,28,19,.72) 65%);border:1px solid rgba(255,110,120,.7)}.vid:hover{border-color:#fff}
 .vid-p{width:54px;height:54px;flex:none;border-radius:50%;background:#ff4b5c;display:grid;place-items:center;box-shadow:0 6px 20px rgba(255,75,92,.45)}.vid-p:after{content:"";margin-left:5px;border:solid transparent;border-width:11px 0 11px 18px;border-left-color:#fff}
@@ -369,7 +374,7 @@ a{color:var(--ball)}
   <button data-t="results"><i>🏅</i><span><span class="lg">Результаты</span><span class="xs">Итоги</span></span></button>
   <button data-t="rules"><i>📜</i><span>Правила</span></button>
   <button data-t="sim"><i>🎲</i><span>Симуляция</span></button>
-  <button data-t="next28" class="n28"><i>🍊</i><span>Слэм 2028</span><em>скоро</em></button>
+  <button data-t="next28" class="n28" hidden><i>🍊</i><span>Слэм 2028</span><em>скоро</em></button>
 </nav>
 
 <!-- ================= PLAYERS ================= -->
@@ -478,6 +483,10 @@ a{color:var(--ball)}
    <p class="muted" style="margin:0 0 14px;font-size:14px">Официальный зачёт один: сумма очков. Остальное для интереса: те же матчи, другой способ подсчёта. Нажимай на систему и смотри, как меняются места.</p>
    <div class="sysb" id="sysTabs" role="group" aria-label="Системы подсчёта"></div>
    <div id="sysBox"></div></div>
+  <div class="card want" id="wantCard"><h2>🪄 Я хочу победить</h2>
+   <p class="muted" style="margin:0 0 12px;font-size:14px">Для каждого найдётся система, где он первый. Выбери фамилию. Подсчёт честный, по реальным матчам, а вот сама система может быть шуточной.</p>
+   <label class="want-l">Победить хочет <select id="wantSel"></select></label>
+   <div id="wantBox" aria-live="polite"></div></div>
 </section>
 
 <section id="t-sim" class="hide">
@@ -1131,7 +1140,7 @@ function sysTables(T){const bm=byIdMap(),K=T.C.courts||4,R=id=>bm[id]?bm[id].d:1
 let SY='pts';
 function renderResults(){const T=O.tour,ok=T&&T.rounds.some(r=>r.matches.some(m=>m.sa!=null&&m.sb!=null));let tabs='',h='<p class="muted">Результаты появятся после первых матчей.</p>';
  if(ok){const S8=sysTables(T);
-  tabs=S8.map(({z,list})=>`<button type="button" data-sys="${z.id}" aria-pressed="${SY===z.id}" class="${SY===z.id?'on':''}"><i>${z.i}</i><span><b>${z.n}</b><small>🥇 ${esc(short(list[0].p.name))}</small></span></button>`).join('')+`<button type="button" data-sys="all" aria-pressed="${SY==='all'}" class="all${SY==='all'?' on':''}"><i>📊</i><span><b>Сводка</b><small>все места рядом</small></span></button>`;
+  tabs=S8.map(({z,list})=>`<button type="button" data-sys="${z.id}" aria-pressed="${SY===z.id}" class="${SY===z.id?'on':''}"><i>${z.i}</i><span><b>${z.n}</b><small>🥇 ${esc(short(list[0].p.name))}</small></span></button>`).join('')+`<button type="button" data-sys="all" aria-pressed="${SY==='all'}" class="all${SY==='all'?' on':''}"><i>📊</i><span><b>Сводка</b><small>все места рядом</small></span></button>`+(isFin('tour')?'<button type="button" class="wantgo"><i>🪄</i><span><b>Я хочу победить</b><small>система, где первый именно ты</small></span></button>':'');
   if(SY==='all'){const pl={};S8.forEach(({list},j)=>list.forEach((r,i)=>(pl[r.p.pid]=pl[r.p.pid]||{p:r.p,a:[]}).a[j]=i+1));const L=Object.values(pl).map(x=>({...x,m:x.a.reduce((q,w)=>q+w,0)/x.a.length,g:x.a.filter(q=>q===1).length})).sort((a,b)=>a.m-b.m||a.a[0]-b.a[0]);
    h=`<p class="sys-d">Место каждого игрока во всех ${SYS.length} системах. Порядок по среднему месту: наверху тот, кто хорош при любом подсчёте.</p><div class="mx"><table><thead><tr><th>Игрок</th><th class="c">Среднее</th>${SYS.map(z=>`<th class="c" title="${z.n}"><i>${z.i}</i><span>${z.n}</span></th>`).join('')}</tr></thead><tbody>${L.map(x=>`<tr data-pid="${x.p.pid}"${x.p.pid===ME?' class="me"':''}><td><div class="who sm2">${avatar(x.p)}<b>${esc(short(x.p.name))}</b></div></td><td class="c"><b>${num(x.m)}</b></td>${x.a.map(v=>`<td class="c"><span class="${v<4?'pl p'+v:''}">${v}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
   else{const {z,K,list}=S8.find(x=>x.z.id===SY),w=list[0],[last,...f]=w.p.name.split(' '),fin=isFin('tour');
@@ -1140,8 +1149,42 @@ function renderResults(){const T=O.tour,ok=T&&T.rounds.some(r=>r.matches.some(m=
    <table class="st sys"><thead><tr><th>#</th><th>Игрок</th><th class="n">${z.off?'Очки':'Итог'}</th>${z.off?'':'<th class="n">Офиц. место</th>'}</tr></thead><tbody>${list.map((r,i)=>{const d=r.o-i-1;return `<tr data-pid="${r.p.pid}"${r.p.pid===ME?' class="me"':''}><td>${['🥇','🥈','🥉'][i]||i+1}</td><td><div class="who sm2">${avatar(r.p)}<div>${esc(short(r.p.name))}<small>${z.t(r.g,r.c)}</small></div></div></td><td class="n"><b>${z.f(r.v,r.g)}</b></td>${z.off?'':`<td class="n">${r.o}${d?` <span class="${d>0?'up':'dn'}">${d>0?'▲':'▼'}${Math.abs(d)}</span>`:' <span class="muted">=</span>'}</td>`}</tr>`}).join('')}</tbody></table>
    <p class="muted" style="font-size:13px;margin:10px 0 0">При равенстве выше тот, кто выше в официальной таблице.${z.off?'':' Стрелка показывает, на сколько мест игрок поднялся или опустился по сравнению с ней.'}</p>`}}
  if(renderResults.h===tabs+h)return;renderResults.h=tabs+h;$('sysTabs').innerHTML=tabs;$('sysBox').innerHTML=h;
- $('sysTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{SY=b.dataset.sys;renderResults();const n=$('sysTabs').querySelector('.on');n&&n.focus({preventScroll:true})});
+ $('sysTabs').querySelectorAll('.wantgo').forEach(b=>b.onclick=()=>$('wantCard').scrollIntoView({behavior:'smooth',block:'start'}));
+ $('sysTabs').querySelectorAll('[data-sys]').forEach(b=>b.onclick=()=>{SY=b.dataset.sys;renderResults();const n=$('sysTabs').querySelector('.on');n&&n.focus({preventScroll:true})});
  if(ok&&SY!=='all')bigPhoto($('sysBox').querySelector('img.ch-img'),sysTables(T).find(x=>x.z.id===SY).list[0].p)}
+/* ---------- "I want to win": for every player a true (if playful) system where he is first ---------- */
+const dq=q=>q.x-q.y,streak=g=>{let b=0,c=0;g.forEach(q=>{c=won(q)?c+1:0;b=Math.max(b,c)});return b},walk=g=>g.slice(1).reduce((a,q,i)=>a+Math.abs(q.court-g[i].court),0),part=(g,a,b)=>sumOf(g.filter(q=>q.r>=a&&q.r<=b),q=>q.x),toHund=v=>Math.abs(v-Math.round(v/100)*100);
+const WANT={
+ 1:{i:'🎯',n:'Гроза чемпиона',d:'Зачем обыгрывать всех, если можно обыграть главного? Считаем только победы над будущим чемпионом.',u:'победы над чемпионом',v:(r,b,top)=>r.g.filter(q=>won(q)&&q.opp.includes(top[0])).length},
+ 2:{i:'🎱',n:'Коллекция пятнашек',d:'Стабильность — признак мастерства. Считаем матчи, в которых пара набрала ровно 15 очков. Не 14 и не 16.',u:'раз ровно 15',v:r=>r.g.filter(q=>q.x===15).length},
+ 3:{i:'🛡',n:'Ни мяча без боя',d:'Выиграть может каждый, а ты попробуй и в проигранных матчах заставить соперника попотеть. Складываем очки только из них.',u:'очков в проигранных матчах',v:r=>sumOf(r.g,q=>won(q)?0:q.x)},
+ 4:{i:'🎁',n:'Лучший партнёр',d:'Смотрим, насколько больше обычного набирали партнёры, когда выходили в паре с этим игроком. Подарок под ёлку каждому.',u:'очков подарено партнёрам',v:(r,b)=>sumOf(r.g,q=>q.x-b[q.mate].c.pts/b[q.mate].g.length),f:v=>sgn(v,1)},
+ 5:{i:'🏰',n:'Хозяин корта 4',d:'Корт 1 переоценён: там тесно и все нервничают. Настоящая жизнь на четвёртом. Считаем очки только там.',u:'очков на корте 4',v:r=>sumOf(r.g,q=>q.court===4?q.x:0)},
+ 6:{i:'💥',n:'Побеждать красиво',d:'Победа в одно очко — это просто везение. Считаем, с каким средним перевесом игрок выигрывал свои матчи.',u:'средний перевес в победах',v:r=>{const w=r.g.filter(won);return w.length?sumOf(w,dq)/w.length:0},f:v=>sgn(v,2)},
+ 7:{i:'🧱',n:'Неприступная крепость',d:'Чемпионаты выигрывает защита. Побеждает тот, кому за весь турнир забили меньше всех.',u:'очков пропущено',v:r=>-sumOf(r.g,q=>q.y),f:v=>-v},
+ 8:{i:'🃏',n:'Гроза фаворитов',d:'Считаем только победы, в которые рейтинг не верил: когда по Эло шансов у пары было меньше половины.',u:'победы вопреки рейтингу',v:r=>r.g.filter(q=>won(q)&&q.e<.5).length},
+ 9:{i:'💯',n:'Самый круглый рейтинг',d:'Эстетика важнее счёта. Чем ближе парный Эло к круглой сотне, тем выше место. Ровно 1500 — это искусство.',u:'до круглой сотни',v:r=>-toHund(r.p.d),f:v=>v?-v:0},
+ 10:{i:'🔋',n:'Экономия сил',d:'Умный игрок зря не бегает. Считаем, сколько раз пришлось переходить с корта на корт с вещами. Меньше — лучше.',u:'перехода между кортами',v:r=>-walk(r.g),f:v=>-v},
+ 11:{i:'⏱',n:'Турнир до перерыва',d:'Четырёх раундов вполне достаточно, дальше уже усталость и мандарины. Считаем раунды с 1 по 4.',u:'очков за раунды 1–4',v:r=>part(r.g,1,4)},
+ 12:{i:'🐺',n:'А если бы одиночка?',d:'Партнёры, конечно, хорошие, но вдруг они мешали? Убираем их и смотрим только на одиночный Эло.',u:'одиночный Эло',v:r=>r.p.s},
+ 13:{i:'🧊',n:'Стальные нервы',d:'Крупно выигрывать умеют многие. Считаем только победы в одно очко, когда у соперников уже дрожат руки.',u:'победы в одно очко',v:r=>r.g.filter(q=>dq(q)===1).length},
+ 14:{i:'🔥',n:'Серия побед',d:'Кто дольше всех не проигрывал? Считаем самую длинную серию побед подряд.',u:'побед подряд',v:r=>streak(r.g)},
+ 15:{i:'🦁',n:'Охотник на призёров',d:'Победы над кем попало не в счёт. За каждого будущего призёра, обыгранного на корте, — одно очко.',u:'обыгранных призёров',v:(r,b,top)=>sumOf(r.g.filter(won),q=>q.opp.filter(o=>top.includes(o)).length)},
+ 16:{i:'🚂',n:'Разгон',d:'Неважно, как начал, важно, как разогнался. Сравниваем очки во второй половине турнира и в первой.',u:'прибавка ко второй половине',v:r=>part(r.g,5,8)-part(r.g,1,4),f:v=>sgn(v)}};
+let WHO=null;
+function wantTable(id,rows){const z=WANT[id];if(!z)return null;const b={};rows.forEach(r=>b[r.p.pid]=r);const top=rows.slice(0,3).map(r=>r.p.pid),l=rows.map(r=>({...r,v:Math.round(z.v(r,b,top)*1e6)/1e6})).sort((x,y)=>y.v-x.v||(y.p.pid===id)-(x.p.pid===id)||x.o-y.o);return l[0].p.pid===id?{z,l}:null}
+function renderWant(){const T=O.tour,ok=isFin('tour'),rows=ok?sysTables(T)[0].list:[];$('wantCard').classList.toggle('hide',!rows.length);if(!rows.length)return;
+ const id=WHO??(ME||0),ps=rows.map(r=>r.p).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+ $('wantSel').innerHTML='<option value="0">выберите игрока</option>'+ps.map(p=>`<option value="${p.pid}"${p.pid===id?' selected':''}>${esc(p.name)}</option>`).join('');
+ const me=ps.find(p=>p.pid===id),t=me&&wantTable(id,rows);let h='';
+ if(me&&!t)h='<p class="muted" style="margin:12px 0 0">Для этого игрока система ещё не придумана.</p>';
+ if(t){const {z,l}=t,f=z.f||(v=>v),[last,...fn]=me.name.split(' ');
+  h=`<div class="champ mini gold"><div class="ch-ph">${avatar(me,'ch-img',640)}<span class="ch-cup">🏆</span></div><div class="ch-tx"><div class="ch-k">1 место по системе «${z.n}»</div><h3 class="ch-n">${esc(fn.join(' '))} ${esc(last)}</h3>${me.nick?`<div class="ch-nick"><span class="nick big">«${esc(me.nick)}»</span></div>`:''}</div>
+  <div class="ch-st"><div><b>${f(l[0].v)}</b><small>${z.u}</small></div><div><b>${l[0].o}</b><small>место официально</small></div></div></div>
+  <p class="want-d"><span>${z.i}</span>${z.d}</p>
+  <ol class="want-t">${l.slice(0,5).map((r,i)=>`<li${i?'':' class="w"'}><span>${['🥇','🥈','🥉'][i]||i+1}</span>${avatar(r.p)}<b>${esc(short(r.p.name))}</b><i>${f(r.v)}</i></li>`).join('')}</ol>`}
+ if(renderWant.h===h)return;renderWant.h=h;$('wantBox').innerHTML=h;if(t)bigPhoto($('wantBox').querySelector('img.ch-img'),me)}
+$('wantSel').onchange=e=>{WHO=+e.target.value;renderWant();if(WHO)try{fireworks(false)}catch(x){}};
 function renderChamp(T){const top=standings(O.players,T.rounds).slice(0,3),c=top[0],p=c.p;let w=0,n=0,best=null;
  T.rounds.forEach((r,i)=>r.matches.forEach(m=>{const A=m.a.includes(p.pid),B=m.b.includes(p.pid);if(!A&&!B||m.sa==null||m.sb==null)return;const x=A?m.sa:m.sb,y=A?m.sb:m.sa;n++;if(x>y)w++;if(!best||x-y>best.x-best.y)best={x,y,r:i+1,mate:(A?m.a:m.b).find(q=>q!==p.pid)}}));
  const [last,...f]=p.name.split(' '),mate=best&&O.players.find(q=>q.pid===best.mate),sg=v=>(v>0?'+':'')+v,st=(v,t)=>`<div><b>${v}</b><small>${t}</small></div>`;
@@ -1327,7 +1370,7 @@ function renderRules(){
 
 function renderAll(keepPlayers){
  if(S.sand&&!fits(S.sand))S.sand=null;
- [renderSettings,renderOfficial,keepPlayers===true?()=>{}:renderPlayers,renderAdmin,()=>renderT('tour'),()=>renderT('sand'),renderRules,renderMe,renderResults].forEach(f=>{try{f()}catch(e){console.error('render',e)}})}
+ [renderSettings,renderOfficial,keepPlayers===true?()=>{}:renderPlayers,renderAdmin,()=>renderT('tour'),()=>renderT('sand'),renderRules,renderMe,renderResults,renderWant].forEach(f=>{try{f()}catch(e){console.error('render',e)}})}
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();openTab(a.dataset.go);scrollTo({top:document.querySelector('main').getBoundingClientRect().top+scrollY-8,behavior:'smooth'})});
 renderAll();
 {const t=!VIEW&&hashTab();
