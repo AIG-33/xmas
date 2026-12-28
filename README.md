@@ -35,4 +35,4 @@
 
 ## Публикация
 
-Settings → Pages → Source: Deploy from a branch → `main` / `(root)` → Save. Адрес сайта: https://aig-33.github.io/xmas/
+Settings → Pages → Source: Deploy from a branch → `main` / `(root)` → Save. Адрес сайта: https://mandarinslam.com/
