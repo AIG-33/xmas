@@ -25,7 +25,7 @@ button:active,.btn:active{transform:scale(.97)}button:focus-visible{outline:3px 
 .go{background:var(--ball);color:#0a1a08;border-color:transparent;font-size:18px;min-height:58px;width:100%;box-shadow:0 0 44px #d8f2384d}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}.flat #c{background:radial-gradient(circle at 50% 25%,#1a5a6b,#04101f 65%)}
 #app{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}#app>*{pointer-events:auto}#app{overflow-x:clip}
-#lang{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:3;display:flex;align-items:center;gap:9px;min-height:46px;padding:7px 14px 7px 9px;font-size:16px}#lang svg{width:36px;height:24px}:is([data-s=lang],[data-s=ready],[data-s=think],[data-s=cmp]) #lang{display:none}
+#lang{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:3;display:flex;align-items:center;gap:9px;min-height:46px;padding:7px 14px 7px 9px;font-size:16px}#lang svg{width:36px;height:24px}[data-s=lang] #lang{display:none}
 svg.fl{border-radius:5px;display:block;flex:none;box-shadow:0 0 0 1px #ffffff40}#langs button{display:flex;align-items:center;gap:12px;min-height:74px;padding:10px 12px;font-size:18px;text-align:left;border-radius:18px}#langs svg{width:54px;height:36px}#langs [aria-pressed=true]{border:2px solid var(--ball)}@media (max-width:430px){#langs button{font-size:16px;gap:9px;padding:10px 9px}#langs svg{width:45px;height:30px}}
 .panel{width:100%;max-width:560px;margin:0 auto;padding:90px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:grid;gap:12px;position:relative}
 .panel::before{content:"";position:absolute;inset:0 -100vw;background:linear-gradient(#04101f00,#04101fc7 90px,#04101ff2);z-index:-1}#app{z-index:1;isolation:isolate}
@@ -34,7 +34,7 @@ svg.fl{border-radius:5px;display:block;flex:none;box-shadow:0 0 0 1px #ffffff40}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .hand{border:0;margin:0;padding:0}.hand label{position:relative;display:grid;place-items:center;min-height:48px;border-radius:16px;border:1px solid #ffffff38;font-weight:600;cursor:pointer;background:#0b2440b8}.hand input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.hand label:has(:checked){background:#fff;color:#04101f}.hand label:has(:focus-visible){outline:3px solid var(--ball)}
 body[data-s=ready] .panel::before{background:#04101fd1;inset:-100vh -100vw 0}
-#s-ready{text-align:center;justify-items:center;gap:16px;min-height:100svh;align-content:center;padding-top:60px}#s-ready h2{font-size:clamp(34px,10.4vw,60px)}
+#s-ready{text-align:center;justify-items:center;gap:16px;min-height:100svh;align-content:center;padding-top:72px}#s-ready h2{font-size:clamp(34px,10.4vw,60px)}
 #chk{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%;max-width:380px;text-align:left}#chk li{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:12px;font-size:16px;line-height:1.25;font-weight:600;padding:9px 14px;border-radius:16px;background:#0b2440;border:1px solid #ffffff2e;transition:background .2s,color .2s}#chk li::before{content:"";width:34px;height:34px;border-radius:50%;border:2px solid #ffffff66}#chk .ok{background:#d8f23824;border-color:var(--ball)}#chk .ok::before{border-color:var(--ball);background:var(--ball) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%230a1a08' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/26px no-repeat}
 #ph{width:150px;height:150px;animation:sway 1.7s ease-in-out infinite}@keyframes sway{50%{transform:translateY(5px)}}#pr{transform-origin:82px 54px;animation:tilt 2.6s ease-in-out infinite}@keyframes tilt{0%,18%{transform:rotate(80deg)}50%,100%{transform:none}}.still #ph{animation:none;opacity:0}#ring>*{grid-area:1/1}#cnt{font:800 92px/1 Unbounded,sans-serif;color:var(--ball)}
 body[data-s=ready] .hit.panel::before{background:var(--ball)}.hit #chk,.hit #ring,.hit #b-manual{display:none}.hit #r-p{color:#0a1a08;font-size:20px;font-weight:600}
@@ -50,7 +50,7 @@ body[data-s=ready] .hit.panel::before{background:var(--ball)}.hit #chk,.hit #rin
 dialog{border:0;padding:16px;margin:auto;width:min(94vw,460px);max-height:96dvh;border-radius:24px;background:#0a1d33;color:#fff}dialog::backdrop{background:#020812d9}dialog[open]{display:grid;gap:10px}#card{width:100%;max-height:58dvh;object-fit:contain;border-radius:14px;display:block}.btn{display:grid;place-items:center;text-align:center;position:relative}.btn input{position:absolute;inset:0;opacity:0;font-size:16px;cursor:pointer}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#sh-x{display:grid;gap:10px}#share h2{font-size:22px}a.btn{color:#fff;text-decoration:none;padding:11px 6px}
 #dbg{position:fixed;top:60px;left:8px;right:8px;margin:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;background:#000b;padding:8px;z-index:9;pointer-events:none}
-@media (max-height:740px){#s-ready{gap:10px;padding-top:52px}#s-ready h2{font-size:clamp(26px,7.6vw,40px)}#s-ready .ring{width:150px;height:150px}#ph{width:108px;height:108px}#cnt{font-size:72px}#chk{gap:6px}#chk li{padding:7px 12px;font-size:15px}#r-p{font-size:14px}}
+@media (max-height:740px){#s-ready{gap:10px;padding-top:66px}#s-ready h2{font-size:clamp(26px,7.6vw,40px)}#s-ready .ring{width:150px;height:150px}#ph{width:108px;height:108px}#cnt{font-size:72px}#chk{gap:6px}#chk li{padding:7px 12px;font-size:15px}#r-p{font-size:14px}}
 @media (min-width:900px) and (min-height:600px){.panel{max-width:640px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -73,5 +73,5 @@ dialog{border:0;padding:16px;margin:auto;width:min(94vw,460px);max-height:96dvh;
 <dialog id="modal"><img id="card" alt=""><p class="small" data-t="hold"></p><button class="go" id="b-send"></button><div class="two"><label class="btn"><span data-t="face"></span><input type="file" id="face" accept="image/*"></label><button id="b-close" data-t="close"></button></div></dialog>
 <dialog id="share"><h2 id="sh-t"></h2><div id="sh-x"><p class="small" data-t="how"></p><div class="two"><button id="sh-ci"></button><button id="sh-dl" data-t="dl"></button></div></div><div class="three" id="sh-l"></div><button id="sh-cl"></button><button id="sh-c0" data-t="close"></button></dialog>
 <pre id="dbg" hidden></pre>
-<script src="app.js?v=bd93a8cc"></script>
+<script src="app.js?v=ed0792ca"></script>
 </body></html>
