@@ -344,6 +344,12 @@ a{color:var(--ball)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(4,30,20,.96);border:1px solid rgba(223,255,63,.5);color:#fff;padding:12px 18px;border-radius:14px;display:none;z-index:60;max-width:90vw;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 @media(max-width:600px){header{padding-top:100px}.snowbtn{top:100px;right:6px}table{font-size:13px}.lock input{width:100%}}
 @media print{header,.tabs,.noprint,#snow,#fx{display:none}.card{border:none;padding:0;background:none}body{background:#fff;color:#000}}
+
+/* пункт меню: игра «Дед Мороз против твоего удара» (папка swing/) */
+.tabs .gm{display:flex;align-items:center;gap:7px;padding:9px 18px;border-radius:99px;color:#ffd3d7;font-weight:800;text-decoration:none;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tabs .gm i{font-style:normal}.tabs .gm:hover{background:rgba(255,75,92,.22)}
+@media(max-width:600px){.tabs .gm{flex:1;flex-direction:column;justify-content:flex-start;gap:2px;padding:7px 2px;border-radius:12px;font-size:10.5px;min-height:56px;line-height:normal}.tabs .gm i{font-size:20px;line-height:1}}
+@media(max-width:385px){.tabs .gm{padding-left:0;padding-right:0}.tabs .gm>span{font-size:9.6px;letter-spacing:-.2px}}
 </style>
 </head>
 <body>
@@ -382,6 +388,7 @@ a{color:var(--ball)}
   <button data-t="results"><i>🏅</i><span><span class="lg">Результаты</span><span class="xs">Итоги</span></span></button>
   <button data-t="rules"><i>📜</i><span>Правила</span></button>
   <button data-t="sim"><i>🎲</i><span>Симуляция</span></button>
+  <a class="gm" href="swing/"><i>🎅</i><span><span class="lg">Твой удар</span><span class="xs">Удар</span></span></a>
   <button data-t="next28" class="n28" hidden><i>🍊</i><span>Слэм 2028</span><em>скоро</em></button>
 </nav>
 
